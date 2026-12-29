@@ -1,0 +1,12 @@
+---
+import { profile } from '../profile';
+---
+<div class="portrait">
+  <img
+    src={profile.portrait.large}
+    srcset={profile.portrait.small + ' 840w, ' + profile.portrait.large + ' 1536w'}
+    sizes="(max-width: 720px) 145vw, 78vw"
+    width="1536" height="1024" alt={profile.name} fetchpriority="high"
+  />
+  <span aria-hidden="true" class="signature">{profile.name}</span>
+</div>

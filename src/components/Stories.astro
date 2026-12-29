@@ -1,0 +1,60 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import Plus from '@lucide/astro/icons/plus';
+import { event, stories } from '../profile';
+---
+<section id="stories" class="stories section-pad">
+  <div class="wrap">
+    <p class="eyebrow">Selected work stories</p>
+    <div class="feature">
+      <div class="event-intro">
+        <h2>{event.name} <em>{event.year}</em></h2>
+        <p class="event-meta">{event.month} {event.year}<span aria-hidden="true"> / </span>{event.location}</p>
+        {event.text.map(p => <p>{p}</p>)}
+        <a class="text-link" href={event.url} target="_blank" rel="noopener noreferrer">Visit the summit website <ArrowUpRight size={18} /></a>
+      </div>
+      <div class="gallery" aria-label="Bengaluru Tech Summit event photographs" role="region">
+        <div class="photo-wrap" aria-live="polite" aria-atomic="true">
+          {event.photos.map((photo,i) =>
+            <figure hidden={i!==0}>
+              <img src={photo.src} width="1280" height="863" loading={i === 0 ? "eager" : "lazy"} fetchpriority="low" alt={photo.alt} />
+              <figcaption>{photo.caption} <span>Photo by Bengaluru Tech Summit</span></figcaption>
+            </figure>
+          )}
+        </div>
+        {event.photos.length > 1 && <div class="controls" hidden>
+          <button type="button" aria-label="Previous event photo"><ArrowLeft size={20} /></button>
+          <button type="button" aria-label="Next event photo"><ArrowRight size={20} /></button>
+        </div>}
+      </div>
+    </div>
+    <div class="story-list">
+      {stories.map(story => <details>
+        <summary>
+          <span class="story-tag">{story.tag}</span>
+          <span class="story-title">{story.title}</span>
+          <span class="expand"><Plus size={22}/></span>
+        </summary>
+        <p>{story.body}</p>
+      </details>)}
+    </div>
+  </div>
+</section>
+<script>
+  const gallery = document.querySelector('.gallery')!;
+  const controls = gallery.querySelector<HTMLElement>('.controls');
+  if (controls) {
+    const photos = gallery.querySelectorAll('figure');
+    let index = 0;
+    controls.hidden = false;
+    controls.querySelectorAll('button').forEach((button, i) => {
+      button.addEventListener('click', () => {
+        photos[index].hidden = true;
+        index = (index + (i ? 1 : -1) + photos.length) % photos.length;
+        photos[index].hidden = false;
+      });
+    });
+  }
+</script>

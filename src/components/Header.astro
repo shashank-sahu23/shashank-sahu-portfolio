@@ -1,0 +1,67 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Menu from '@lucide/astro/icons/menu';
+import X from '@lucide/astro/icons/x';
+import { profile } from '../profile';
+const sections = ['Home', 'About', 'Expertise', 'Experience', 'Stories'];
+---
+<a href="#main" class="skip">Skip to content</a>
+<header class="masthead">
+  <div class="wrap nav-bar">
+    <a href="#home" aria-label={profile.name + ' home'} class="brand"><img src="/monogram.svg" width="54" height="44" alt="" /></a>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Open menu">
+      <Menu class="open-icon" /><X class="close-icon" />
+    </button>
+    <nav id="navigation" aria-label="Main">
+      {sections.map((section,i) => <a href={'#'+ section.toLowerCase()} aria-current={!i ? 'location' : undefined}>{section}</a>)}
+    </nav>
+    <a href="#contact" class="button talk">Let’s Talk <ArrowUpRight size={18}/></a>
+  </div>
+</header>
+<script>
+  const header = document.querySelector<HTMLElement>('.masthead')!;
+  const toggle = header.querySelector('button')!;
+  const navigation = header.querySelector('nav')!;
+  const links = Array.from(navigation.querySelectorAll('a'));
+  const destinations = links.map(a => document.querySelector<HTMLElement>(a.hash)!);
+  const contact = document.getElementById('contact')!;
+  const breakpoint = window.matchMedia('(max-width: 840px)');
+  function setMenu(open: boolean) {
+    header.classList.toggle('expanded', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  }
+  function refresh() {
+    header.classList.toggle('scrolled', window.scrollY > 16);
+    const line = Math.max(122, window.innerHeight * .25);
+    const nearEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
+    let current = -1;
+    if (!nearEnd && contact.getBoundingClientRect().top > line) {
+      destinations.forEach((el, i) => { if (el.getBoundingClientRect().top <= line) current = i; });
+    }
+    links.forEach((link,i) => {
+      if (i === current && !link.hasAttribute('aria-current')) link.setAttribute('aria-current','location');
+      if (i !== current && link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
+    });
+  }
+  header.classList.add('interactive');
+  toggle.addEventListener('click', () => setMenu(!header.classList.contains('expanded')));
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    if (!header.contains(target) || target.closest('a')) setMenu(false);
+  });
+  document.addEventListener('focusin', (e) => {
+    if (!navigation.contains(e.target as Node) && e.target !== toggle) setMenu(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && header.classList.contains('expanded')) {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+  breakpoint.addEventListener('change', () => setMenu(false));
+  window.addEventListener('scroll', refresh, { passive:true });
+  window.addEventListener('resize', refresh);
+  window.addEventListener('pageshow', refresh);
+  refresh();
+</script>
