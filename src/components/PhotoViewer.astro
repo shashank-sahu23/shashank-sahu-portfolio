@@ -10,8 +10,10 @@ import ZoomOut from '@lucide/astro/icons/zoom-out';
 ---
 <dialog class="viewer" aria-labelledby="viewer-title">
   <div class="viewer-shell">
-    <div class="viewer-stage" data-stage>
-      <img class="viewer-image" alt="" decoding="async" />
+    <div class="viewer-canvas">
+      <div class="viewer-stage" data-stage>
+        <img class="viewer-image" alt="" decoding="async" />
+      </div>
       <button type="button" class="viewer-button viewer-zoom" data-zoom aria-pressed="false" hidden>
         <ZoomIn class="zoom-in" size={20}/><ZoomOut class="zoom-out" size={20}/><span class="sr-only">Zoom</span>
       </button>
@@ -47,6 +49,8 @@ import ZoomOut from '@lucide/astro/icons/zoom-out';
   function setZoom(on) {
     stage.classList.toggle('zoomed', on);
     zoom.setAttribute('aria-pressed', String(on));
+    stage.tabIndex = on ? 0 : -1;
+    if (!on) stage.scrollTo(0, 0);
     zoom.querySelector('.sr-only').textContent = on ? 'Fit photo to screen' : 'Zoom in to full size';
     if (on) requestAnimationFrame(() => { stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2; stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2; });
   }
@@ -68,7 +72,6 @@ import ZoomOut from '@lucide/astro/icons/zoom-out';
     points.replaceChildren(...item.points.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
     credit.textContent = item.credit;
     count.textContent = items.length > 1 ? (index + 1) + ' of ' + items.length : '';
-    if (items.length > 1) new Image().src = items[(index + 1) % items.length].src;
   }
   function open(group, i, trigger) {
     items = groups[group] || [];
@@ -76,12 +79,15 @@ import ZoomOut from '@lucide/astro/icons/zoom-out';
     opener = trigger;
     label = trigger.dataset.viewerLabel || '';
     nav.hidden = items.length < 2;
-    show(i);
     document.documentElement.classList.add('viewer-open');
     dialog.showModal();
+    show(i);
     close.focus();
   }
   img.addEventListener('load', ready);
+  stage.addEventListener('click', () => {
+    if (stage.classList.contains('zoomed')) setZoom(false);
+  });
   document.addEventListener('click', e => {
     const trigger = e.target.closest('[data-viewer-open]');
     if (!trigger) return;
@@ -94,6 +100,7 @@ import ZoomOut from '@lucide/astro/icons/zoom-out';
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener('keydown', e => {
+    if (e.target === stage && stage.classList.contains('zoomed')) return;
     if (items.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       e.preventDefault();
       show(index + (e.key === 'ArrowRight' ? 1 : -1));
@@ -107,7 +114,7 @@ import ZoomOut from '@lucide/astro/icons/zoom-out';
   // Swipe between photos on touch screens. Pinch-zoom stays with the browser.
   let startX = null, startY = 0;
   stage.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse' || stage.classList.contains('zoomed')) return;
+    if (!e.isPrimary || e.pointerType === 'mouse' || stage.classList.contains('zoomed')) { startX = null; return; }
     startX = e.clientX; startY = e.clientY;
   });
   stage.addEventListener('pointerup', e => {

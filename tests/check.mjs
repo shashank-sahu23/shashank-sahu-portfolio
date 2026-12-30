@@ -198,7 +198,14 @@ try {
       await nav.locator('[href="#'+id+'"]').click();
       await page.waitForURL('**/#'+id);
       if (small) assert(!await nav.isVisible());
-      await page.waitForFunction(id => Math.abs(document.querySelector('#'+id).getBoundingClientRect().top - 68)<7, id);
+      await page.waitForFunction(id => {
+        const section = document.getElementById(id);
+        const expected = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
+          + parseFloat(getComputedStyle(section).scrollMarginTop);
+        const top = section.getBoundingClientRect().top;
+        const label = section.querySelector('.eyebrow').getBoundingClientRect();
+        return Math.abs(top - expected) < 1 && label.top >= document.querySelector('.masthead').getBoundingClientRect().bottom;
+      }, id);
     }
     if(event.photos.length>1) {
       for(const [label,i] of [['Next',1],['Previous',0]]) {
@@ -237,7 +244,7 @@ try {
   assert.equal(await page.locator('h1').innerText(), heading);
   assert.match(await page.title(), /Bengaluru Tech Summit 2026/);
   assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), summitGallery[0].src);
-  const fullSizes = new Set(summitGallery.filter(p => p.src !== p.thumb).slice(1).map(p => p.src));
+  const fullSizes = new Set(summitGallery.map(p => p.src));
   const requested = [];
   const direct = await context.newPage();
   watch(direct);
@@ -252,6 +259,11 @@ try {
   await checkContact(direct);
   for (const href of [links.business, links.career, links.meeting, links.email, profile.linkedin]) assert(await direct.locator(`a[href="${href}"]`).count() >= 1, href);
   for (const hash of await direct.locator('a[href^="#"]').evaluateAll(as => as.map(a => a.getAttribute('href')))) assert.equal(await direct.locator(hash).count(), 1, hash);
+  const heroTrigger = direct.locator('[data-viewer-open="summit"]').first();
+  await heroTrigger.click();
+  await direct.locator('.viewer-image').evaluate(img => img.decode());
+  assert.deepEqual(requested.filter(path => fullSizes.has(path)), [summitGallery[0].src]);
+  await direct.keyboard.press('Escape');
   // Every photo opens, shows its caption and returns focus; captions stay visible on the page.
   const triggers = direct.locator('[data-viewer-open="summit"]');
   assert.equal(await triggers.count(), summitGallery.length);
@@ -261,7 +273,12 @@ try {
   }
   // Keyboard and button navigation wrap around the gallery.
   const title = direct.locator('.viewer-title');
-  await triggers.first().click();
+  await triggers.first().press('Enter');
+  for (const item of summitGallery) {
+    assert.equal(await title.innerText(), item.title);
+    await direct.keyboard.press('ArrowRight');
+  }
+  assert.equal(await title.innerText(), summitGallery[0].title);
   await direct.keyboard.press('ArrowRight');
   assert.equal(await title.innerText(), summitGallery[1].title);
   await direct.keyboard.press('ArrowLeft');
@@ -289,21 +306,41 @@ try {
   const touch = await phone.newPage();
   watch(touch);
   await touch.goto(origin+event.page, { waitUntil:'load' });
-  const photo = touch.locator('[data-viewer-open="summit"]').nth(2);
-  await photo.scrollIntoViewIfNeeded();
-  await photo.tap();
-  await touch.locator('dialog.viewer').waitFor({ state:'visible' });
-  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[2].title);
+  // Touch every image and test both ends of the photo sequence.
+  const cards = touch.locator('[data-viewer-open="summit"]');
   const stage = touch.locator('[data-stage]');
-  await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:300, clientY:300, isPrimary:true });
-  await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:110, clientY:310, isPrimary:true });
-  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[3].title);
-  await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:110, clientY:300, isPrimary:true });
-  await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:320, clientY:300, isPrimary:true });
-  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[2].title);
-  assert(await touch.locator('.viewer-image').evaluate(img => img.getBoundingClientRect().right <= innerWidth + 1));
-  await touch.getByRole('button', { name: 'Close photo viewer' }).tap();
-  await touch.locator('dialog.viewer').waitFor({ state:'hidden' });
+  const nextTitle = touch.locator('.viewer-title');
+  const swipe = async (from, to) => {
+    await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:from, clientY:300, isPrimary:true });
+    await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:to, clientY:310, isPrimary:true });
+  };
+  for (const [i, item] of summitGallery.entries()) {
+    await cards.nth(i).tap();
+    await touch.locator('.viewer-image').evaluate(img => img.decode());
+    assert.equal(await nextTitle.innerText(), item.title);
+    await swipe(300,110);
+    assert.equal(await nextTitle.innerText(), summitGallery[(i+1)%summitGallery.length].title);
+    await swipe(110,300);
+    assert.equal(await nextTitle.innerText(), item.title);
+    await touch.locator('.viewer-image').evaluate(img => img.decode());
+    assert(await touch.locator('.viewer-image').evaluate(img => img.getBoundingClientRect().right <= innerWidth + 1));
+    await touch.getByRole('button', { name: 'Close photo viewer' }).tap();
+    await touch.locator('dialog.viewer').waitFor({ state:'hidden' });
+  }
+  await touch.goto(origin);
+  await touch.locator('.award-photo').tap();
+  await touch.locator('.viewer-image').evaluate(img => img.decode());
+  const zoom = touch.locator('[data-zoom]');
+  const initial = await zoom.boundingBox();
+  await zoom.tap();
+  await stage.evaluate(el => el.scrollTo(el.scrollWidth, el.scrollHeight));
+  // Wait for the button's temporary :active press scale to release before measuring.
+  await touch.waitForFunction(() => getComputedStyle(document.querySelector('[data-zoom]')).transform === 'none');
+  assert.deepEqual(await zoom.boundingBox(), initial, 'zoom control stays in view when panning');
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'true');
+  await zoom.tap();
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'false');
+  await touch.getByRole('button', { name:'Close photo viewer' }).tap();
   await phone.close();
   console.log('Touch tap, swipe and close passed.');
 

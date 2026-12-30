@@ -6,6 +6,7 @@ import CalendarDays from '@lucide/astro/icons/calendar-days';
 import Maximize2 from '@lucide/astro/icons/maximize-2';
 import ContactLinks from '../components/ContactLinks.astro';
 import Base from '../layouts/Base.astro';
+import PhotoThumbnail from '../components/PhotoThumbnail.astro';
 import PhotoGroup from '../components/PhotoGroup.astro';
 import { event, links, profile, summitGallery, summitTakeaways } from '../profile';
 
@@ -25,18 +26,17 @@ const placement = ['wide', 'tall', 'third', 'third', 'third'];
         <p class="eyebrow">Selected work story</p>
         <h1 id="summit-title">{event.name} <em>{event.year}</em></h1>
         <p class="event-meta">{event.dates}<span aria-hidden="true"> / </span>{event.venue}</p>
-        <p class="summit-lead">I attended {label} representing Ancilar Technologies, meeting prospective clients and industry professionals across the exhibition floor.</p>
-        <p>These photographs are from my own collection. The captions describe what each one shows: the people I met, the stands I visited and the installations that set the tone for the summit.</p>
+        <p class="summit-lead">I represented Ancilar Technologies in Bengaluru, where I met prospective clients and industry professionals on the exhibition floor.</p>
+        <p>I usually get to know people through a screen. In Bengaluru, I could stand beside them, see their work and ask what they were building next.</p>
         <div class="summit-actions">
           <a class="button primary" href="#gallery">View the photographs <ArrowDown size={18} /></a>
           <a class="text-link" href={event.url} target="_blank" rel="noopener noreferrer">Summit website <ArrowUpRight size={18} /><span class="sr-only"> (opens in a new tab)</span></a>
         </div>
       </div>
       <figure class="summit-hero-photo">
-        <button type="button" class="photo-open" data-viewer-open="summit" data-index="0" data-viewer-label={label}>
+        <button type="button" class="photo-open" aria-haspopup="dialog" data-viewer-open="summit" data-index="0" data-viewer-label={label}>
           <span class="sr-only">Open photo: </span>
-          <img src={hero.thumb} srcset={`${hero.thumb} 640w, ${hero.src} ${hero.width}w`} sizes="(max-width: 720px) 88vw, 40vw"
-            width={hero.thumbWidth} height={hero.thumbHeight} fetchpriority="high" decoding="async" alt={hero.alt} />
+          <PhotoThumbnail photo={hero} lead sizes="(max-width: 720px) 88vw, 40vw" />
           <span class="photo-zoom" aria-hidden="true"><Maximize2 size={18} /></span>
         </button>
         <figcaption>
@@ -60,10 +60,9 @@ const placement = ['wide', 'tall', 'third', 'third', 'third'];
       <ol class="photo-grid">
         {moments.map((photo, i) => <li class={'photo-card ' + (placement[i] || 'third')}>
           <figure>
-            <button type="button" class="photo-open" data-viewer-open="summit" data-index={i + 1} data-viewer-label={label}>
+            <button type="button" class="photo-open" aria-haspopup="dialog" data-viewer-open="summit" data-index={i + 1} data-viewer-label={label}>
               <span class="sr-only">Open photo: </span>
-              <img src={photo.thumb} width={photo.thumbWidth} height={photo.thumbHeight} loading="lazy" decoding="async"
-                alt={photo.alt} style={photo.focus && 'object-position:' + photo.focus} />
+              <PhotoThumbnail photo={photo} sizes={i < 2 ? "(max-width: 720px) 88vw, 48vw" : "(max-width: 950px) 88vw, 28vw"} />
               <span class="photo-zoom" aria-hidden="true"><Maximize2 size={18} /></span>
             </button>
             <figcaption>
