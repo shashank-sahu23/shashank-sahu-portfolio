@@ -4,7 +4,6 @@ import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Download from '@lucide/astro/icons/download';
 import Mail from '@lucide/astro/icons/mail';
 import Phone from '@lucide/astro/icons/phone';
-import MapPin from '@lucide/astro/icons/map-pin';
 import CalendarDays from '@lucide/astro/icons/calendar-days';
 import GraduationCap from '@lucide/astro/icons/graduation-cap';
 import BookOpen from '@lucide/astro/icons/book-open';
@@ -28,7 +27,6 @@ import { capabilities, credentials, experience, links, profile, recognition, ski
 
 const title = profile.name + ' — Business Development & IT Staffing';
 const meta = profile.role + ' in ' + profile.city + ', ' + profile.country + '. ' + profile.description;
-const [firstName, ...lastName] = profile.name.split(' ');
 const person = {
   '@context': 'https://schema.org', '@type': 'Person', name: profile.name, jobTitle: profile.role,
   sameAs: [profile.linkedin], worksFor: { '@type': 'Organization', name: experience[0].company },
@@ -40,25 +38,21 @@ const awardName = recognition.title.replace(/ Award$/, '');
 ---
 <Base title={title} description={meta} image={profile.portrait.large} imageAlt={profile.name} type="profile" home schema={person}>
   <section class="hero" aria-labelledby="name">
-    <Portrait />
-    <div class="wrap hero-inner">
-      <div class="intro">
-        <p class="location"><MapPin size={17} />{profile.city}, {profile.country}</p>
-        <h1 id="name">{firstName} <em>{lastName.join(' ')}</em></h1>
-        <p class="role">{profile.role}</p>
-        <p class="lead">{profile.description}</p>
-        <div class="actions">
-          <a class="button primary" href={links.business}>Business Enquiry <ArrowUpRight size={19}/></a>
-          <a class="button secondary" href="#experience">View Experience <ArrowDown size={18}/></a>
-        </div>
-        <div class="quick-links">
-          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="Shashank on LinkedIn" title="LinkedIn"><LinkedIn /></a>
-          <a href={'mailto:' + profile.email} aria-label="Email Shashank" title={profile.email}><Mail size={21}/></a>
-          <a href={links.call} aria-label="Call Shashank" title={profile.phone}><Phone size={19}/></a>
-          {profile.resume && <a class="download" href={profile.resume} download>Download Résumé <Download size={17}/></a>}
-        </div>
+    <div class="intro">
+      <h1 id="name">Scaling <em>Global Tech</em> Teams <span>With AI &amp; Engineering Talent</span></h1>
+      <p class="lead">I lead a business development team and help global founders, CTOs, and enterprises build high-impact AI and software engineering teams through strategic IT staffing and staff augmentation.</p>
+      <div class="actions">
+        <a class="button primary" href={links.business}>Business Enquiry <ArrowUpRight size={19}/></a>
+        <a class="button secondary" href="#experience">View Experience <ArrowDown size={18}/></a>
+      </div>
+      <div class="quick-links">
+        <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="Shashank on LinkedIn" title="LinkedIn"><LinkedIn /></a>
+        <a href={'mailto:' + profile.email} aria-label="Email Shashank" title={profile.email}><Mail size={21}/></a>
+        <a href={links.call} aria-label="Call Shashank" title={profile.phone}><Phone size={19}/></a>
+        {profile.resume && <a class="download" href={profile.resume} download>Download Résumé <Download size={17}/></a>}
       </div>
     </div>
+    <Portrait />
   </section>
 
   <ClientMarquee/>
