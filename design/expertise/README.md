@@ -1,6 +1,12 @@
 # Expertise illustrations
 
-The three Expertise images were rendered for this portfolio from `scene.html`, a three.js studio scene with one shared
+The current site uses a custom triptych of AI-assisted studio illustrations, exported separately at 400 and 720 px square in `public/images/expertise/`. Use the same filenames and keep the subject inside the centre 75% vertically for the responsive crop. The headings and captions live in `src/profile.ts`.
+
+## Earlier scene
+
+The original scene below is retained for reference. Its renders are outside the current website build.
+
+The three previous Expertise images were rendered for this portfolio from `scene.html`, a three.js studio scene with one shared
 plinth, backdrop, camera and lighting. Each concept adds a single frosted-glass accent:
 
 | Concept | File | Accent | Idea |
@@ -21,4 +27,4 @@ python3 -m http.server 8123 --bind 127.0.0.1   # in another terminal, from the p
 node design/expertise/render.mjs 2             # renders at 2x into design/expertise/
 ```
 
-Then resize each PNG to 1200 and 720 px wide WebP files in `public/images/expertise/` (the published files use quality 86).
+Review the PNGs in this directory before deciding whether to replace the current illustrations.

@@ -37,6 +37,72 @@ async function viewPhoto(page, trigger, photo, position, closeWith = 'Escape') {
   assert(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the photo that opened the viewer');
 }
 
+async function checkContact(page) {
+  const contact = page.locator('#contact');
+  const messages = [
+    'Hi Shashank, I came across your portfolio and would like to discuss a potential business collaboration / IT staffing requirement. Could we schedule a quick call to take this forward?',
+    "Hi Shashank, I reviewed your portfolio and experience in Business Development & IT Staffing. I'd like to connect regarding a career opportunity that aligns well with your profile. When would be a good time to speak?",
+    'Hi Shashank, I found your number on your portfolio and would like to connect.',
+  ];
+  const chats = contact.locator('a[href^="https://wa.me/"]');
+  assert.equal(await chats.count(), 3);
+  for (const [index, text] of messages.entries()) {
+    const a = chats.nth(index);
+    assert.equal(await a.getAttribute('href'), 'https://wa.me/917089088702?text='+encodeURIComponent(text).replaceAll("'",'%27'));
+    assert.equal(await a.getAttribute('target'),'_blank');
+    assert.equal(await a.getAttribute('rel'),'noopener noreferrer');
+    if (index < 2) {
+      const fallback = new URL(await contact.locator('.email-option').nth(index).getAttribute('href'));
+      assert.equal(fallback.protocol, 'mailto:');
+      assert.equal(fallback.pathname, profile.email);
+      assert.equal(fallback.searchParams.get('subject'), ['Business Enquiry','Career Opportunity'][index]);
+      assert.equal(fallback.searchParams.get('body'), text);
+    }
+  }
+  assert.equal(await contact.locator('address a').first().getAttribute('href'),
+    'mailto:sahushashank589@gmail.com?subject=Portfolio%20Enquiry&body=Hi%20Shashank%2C%20I%20came%20across%20your%20portfolio%20and%20would%20like%20to%20connect.');
+}
+
+async function checkMarquee(page) {
+  const strip = page.locator('#client-strip');
+  const toggle = page.locator('.client-title button');
+  const groups = strip.locator('ul');
+  const states = () => groups.evaluateAll(els => els.map(el => getComputedStyle(el).animationPlayState));
+  assert.equal(await toggle.isVisible(),false);
+  assert.equal(await groups.last().isVisible(),false);
+  assert.equal(await groups.first().evaluate(el => el.getAnimations().length),0);
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.mouse.move(0,0);
+  for (const width of [320,390,768,1440,2560]) {
+    await page.setViewportSize({width, height:900});
+    await strip.scrollIntoViewIfNeeded();
+    assert.deepEqual(await states(), ['running','running']);
+    assert.equal(await strip.getByRole('link').count(), clients.length);
+    assert(await strip.evaluate(el => {
+      const [first,second] = [...el.children].map(list => list.getBoundingClientRect());
+      return first.width >= el.clientWidth - 1 && Math.abs(first.width - second.width) < 0.01 &&
+        Math.abs(first.right - second.left) < 1 && document.documentElement.scrollWidth <= innerWidth;
+    }), 'continuous logo groups at '+width);
+  }
+  const first = groups.first().locator('a').first();
+  await strip.hover();
+  assert.deepEqual(await states(), ['paused','paused']);
+  await first.hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#client-strip img')).filter === 'none');
+  await toggle.click();
+  assert.deepEqual(await states(), ['paused','paused']);
+  await toggle.click();
+  assert.deepEqual(await states(), ['running','running']);
+  await page.setViewportSize({width:390,height:844});
+  for (const a of await groups.first().locator('a').all()) {
+    await page.keyboard.press('Tab');
+    assert(await a.evaluate(el => el === document.activeElement && el.getBoundingClientRect().right <= innerWidth));
+    assert.equal(await groups.last().isVisible(), false);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  console.log('Responsive marquee, motion preferences, pause, colour and keyboard checks passed.');
+}
+
 try {
   const context = await browser.newContext({reducedMotion:'reduce', acceptDownloads:true});
   const page = await context.newPage();
@@ -50,7 +116,8 @@ try {
   });
   assert.equal(await page.locator('h1').innerText(), profile.name);
   assert.equal(await page.locator('.role').innerText(), profile.role);
-  assert.equal(await page.locator('.clients a').count(), clients.length);
+  await checkContact(page);
+  await checkMarquee(page);
   for (const client of clients) {
     const a = page.locator('.clients').getByRole('link',{name:client.name});
     assert.equal(await a.getAttribute('href'), client.url);
@@ -131,7 +198,14 @@ try {
       await nav.locator('[href="#'+id+'"]').click();
       await page.waitForURL('**/#'+id);
       if (small) assert(!await nav.isVisible());
-      await page.waitForFunction(id => Math.abs(document.querySelector('#'+id).getBoundingClientRect().top - 68)<7, id);
+      await page.waitForFunction(id => {
+        const section = document.getElementById(id);
+        const expected = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
+          + parseFloat(getComputedStyle(section).scrollMarginTop);
+        const top = section.getBoundingClientRect().top;
+        const label = section.querySelector('.eyebrow').getBoundingClientRect();
+        return Math.abs(top - expected) < 1 && label.top >= document.querySelector('.masthead').getBoundingClientRect().bottom;
+      }, id);
     }
     if(event.photos.length>1) {
       for(const [label,i] of [['Next',1],['Previous',0]]) {
@@ -170,7 +244,7 @@ try {
   assert.equal(await page.locator('h1').innerText(), heading);
   assert.match(await page.title(), /Bengaluru Tech Summit 2026/);
   assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), summitGallery[0].src);
-  const fullSizes = new Set(summitGallery.filter(p => p.src !== p.thumb).slice(1).map(p => p.src));
+  const fullSizes = new Set(summitGallery.map(p => p.src));
   const requested = [];
   const direct = await context.newPage();
   watch(direct);
@@ -182,8 +256,14 @@ try {
   assert(!requested.some(path => fullSizes.has(path)), 'full-size gallery photos load only when opened');
   const backLinks = await direct.locator('a[href="/#stories"]').count();
   assert(backLinks >= 2, 'return links to the summit section');
-  for (const href of [links.business, links.career, links.meeting, 'mailto:'+profile.email, profile.linkedin]) assert(await direct.locator(`a[href="${href}"]`).count() >= 1, href);
+  await checkContact(direct);
+  for (const href of [links.business, links.career, links.meeting, links.email, profile.linkedin]) assert(await direct.locator(`a[href="${href}"]`).count() >= 1, href);
   for (const hash of await direct.locator('a[href^="#"]').evaluateAll(as => as.map(a => a.getAttribute('href')))) assert.equal(await direct.locator(hash).count(), 1, hash);
+  const heroTrigger = direct.locator('[data-viewer-open="summit"]').first();
+  await heroTrigger.click();
+  await direct.locator('.viewer-image').evaluate(img => img.decode());
+  assert.deepEqual(requested.filter(path => fullSizes.has(path)), [summitGallery[0].src]);
+  await direct.keyboard.press('Escape');
   // Every photo opens, shows its caption and returns focus; captions stay visible on the page.
   const triggers = direct.locator('[data-viewer-open="summit"]');
   assert.equal(await triggers.count(), summitGallery.length);
@@ -193,7 +273,12 @@ try {
   }
   // Keyboard and button navigation wrap around the gallery.
   const title = direct.locator('.viewer-title');
-  await triggers.first().click();
+  await triggers.first().press('Enter');
+  for (const item of summitGallery) {
+    assert.equal(await title.innerText(), item.title);
+    await direct.keyboard.press('ArrowRight');
+  }
+  assert.equal(await title.innerText(), summitGallery[0].title);
   await direct.keyboard.press('ArrowRight');
   assert.equal(await title.innerText(), summitGallery[1].title);
   await direct.keyboard.press('ArrowLeft');
@@ -221,21 +306,41 @@ try {
   const touch = await phone.newPage();
   watch(touch);
   await touch.goto(origin+event.page, { waitUntil:'load' });
-  const photo = touch.locator('[data-viewer-open="summit"]').nth(2);
-  await photo.scrollIntoViewIfNeeded();
-  await photo.tap();
-  await touch.locator('dialog.viewer').waitFor({ state:'visible' });
-  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[2].title);
+  // Touch every image and test both ends of the photo sequence.
+  const cards = touch.locator('[data-viewer-open="summit"]');
   const stage = touch.locator('[data-stage]');
-  await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:300, clientY:300, isPrimary:true });
-  await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:110, clientY:310, isPrimary:true });
-  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[3].title);
-  await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:110, clientY:300, isPrimary:true });
-  await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:320, clientY:300, isPrimary:true });
-  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[2].title);
-  assert(await touch.locator('.viewer-image').evaluate(img => img.getBoundingClientRect().right <= innerWidth + 1));
-  await touch.getByRole('button', { name: 'Close photo viewer' }).tap();
-  await touch.locator('dialog.viewer').waitFor({ state:'hidden' });
+  const nextTitle = touch.locator('.viewer-title');
+  const swipe = async (from, to) => {
+    await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:from, clientY:300, isPrimary:true });
+    await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:to, clientY:310, isPrimary:true });
+  };
+  for (const [i, item] of summitGallery.entries()) {
+    await cards.nth(i).tap();
+    await touch.locator('.viewer-image').evaluate(img => img.decode());
+    assert.equal(await nextTitle.innerText(), item.title);
+    await swipe(300,110);
+    assert.equal(await nextTitle.innerText(), summitGallery[(i+1)%summitGallery.length].title);
+    await swipe(110,300);
+    assert.equal(await nextTitle.innerText(), item.title);
+    await touch.locator('.viewer-image').evaluate(img => img.decode());
+    assert(await touch.locator('.viewer-image').evaluate(img => img.getBoundingClientRect().right <= innerWidth + 1));
+    await touch.getByRole('button', { name: 'Close photo viewer' }).tap();
+    await touch.locator('dialog.viewer').waitFor({ state:'hidden' });
+  }
+  await touch.goto(origin);
+  await touch.locator('.award-photo').tap();
+  await touch.locator('.viewer-image').evaluate(img => img.decode());
+  const zoom = touch.locator('[data-zoom]');
+  const initial = await zoom.boundingBox();
+  await zoom.tap();
+  await stage.evaluate(el => el.scrollTo(el.scrollWidth, el.scrollHeight));
+  // Wait for the button's temporary :active press scale to release before measuring.
+  await touch.waitForFunction(() => getComputedStyle(document.querySelector('[data-zoom]')).transform === 'none');
+  assert.deepEqual(await zoom.boundingBox(), initial, 'zoom control stays in view when panning');
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'true');
+  await zoom.tap();
+  assert.equal(await zoom.getAttribute('aria-pressed'), 'false');
+  await touch.getByRole('button', { name:'Close photo viewer' }).tap();
   await phone.close();
   console.log('Touch tap, swipe and close passed.');
 

@@ -4,14 +4,17 @@ Company and product names, logos and marks belong to their owners. They appear o
 employers and the tools he uses; their use does not imply endorsement.
 
 Employer marks
-- Ancilar Technologies: supplied by Shashank Sahu ("Ancilar logo.jpg") and traced to /logos/ancilar-mark.svg without
-  changing its shape or colour. Official website: https://www.ancilar.com/
-- BestPeers Infosystem: supplied by Shashank Sahu ("Bestpeers Logo.jpg"), cropped and exported as
-  /logos/bestpeers-mark.webp. Official website: https://bestpeers.com/
+- Ancilar Technologies: the two paths of the A from the inline header SVG at https://www.ancilar.com/
+  in the teal of the owner-supplied Ancilar logo. Only the symbol is shown beside the employer name.
+- BestPeers Infosystem: transparent icon from https://bestpeers.com/wp-content/uploads/2025/07/bestpeers-fevicons.png
+  referenced by https://bestpeers.com/. Transparent padding trimmed. Display height up to 31 CSS pixels.
+- Both identities checked against the two employer images supplied by Shashank Sahu.
 
 Tool marks (/tools/)
 - Claude, Codex, ChatGPT (OpenAI), Perplexity, Gemini, LinkedIn and Slack: SVG files from the "logos" collection by
   Gil Barbara (https://github.com/gilbarbara/logos), published under CC0 1.0 via @iconify-json/logos.
 - Upwork: the "up" mark path from Simple Icons (https://simpleicons.org, CC0 1.0), coloured with the Upwork green used in
   both Simple Icons and the logos collection (#6FDA44).
-- Microsoft Excel and CRM systems use neutral Lucide icons (ISC licence, see lucide.txt) rather than product logos.
+- Microsoft Excel: Microsoft Excel glyph from Simple Icons 11.15.0 (https://www.npmjs.com/package/simple-icons/v/11.15.0),
+  CC0 1.0 (simple-icons.txt), in #217346. Trademarks remain with their owners.
+- CRM systems use a neutral Lucide icon (ISC licence, see lucide.txt).

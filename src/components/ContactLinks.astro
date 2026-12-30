@@ -1,0 +1,37 @@
+---
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import Mail from '@lucide/astro/icons/mail';
+import Phone from '@lucide/astro/icons/phone';
+import LinkedIn from './LinkedIn.astro';
+import { links, profile } from '../profile';
+
+const intents = [
+  { label: 'Business Enquiry', chat: links.businessChat, email: links.business },
+  { label: 'Career Opportunity', chat: links.careerChat, email: links.career },
+];
+const external = { target: '_blank', rel: 'noopener noreferrer' };
+---
+<div class="contact-links">
+  {intents.map(({ label, chat, email }) => (
+    <div class="contact-intent">
+      <a class="contact-action" href={chat || email} {...(chat ? external : {})}
+        title={chat ? label + ' on WhatsApp' : undefined}>
+        {label}{chat && <span class="sr-only"> on WhatsApp (opens in a new tab)</span>}
+        <ArrowUpRight/>
+      </a>
+      {chat && <a class="email-option" href={email} aria-label={label + ' by email'} title={label + ' by email'}>
+        <Mail size={18}/>
+      </a>}
+    </div>
+  ))}
+  <address>
+    <a href={links.email}><Mail size={19}/>{profile.email}</a>
+    <a href={links.whatsapp || links.call} {...(links.whatsapp ? external : {})}
+      title={links.whatsapp ? 'Message on WhatsApp' : undefined}>
+      <Phone size={18}/>{profile.phone}
+      {links.whatsapp && <span class="sr-only"> on WhatsApp (opens in a new tab)</span>}
+    </a>
+    <a href={profile.linkedin} {...external}><LinkedIn/>LinkedIn <ArrowUpRight size={16}/></a>
+  </address>
+  <slot/>
+</div>

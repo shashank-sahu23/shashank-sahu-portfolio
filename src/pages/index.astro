@@ -13,13 +13,16 @@ import Database from '@lucide/astro/icons/database';
 import Sheet from '@lucide/astro/icons/sheet';
 import Workflow from '@lucide/astro/icons/workflow';
 import Contact from '@lucide/astro/icons/contact';
+import ContactLinks from '../components/ContactLinks.astro';
 import Base from '../layouts/Base.astro';
 import Portrait from '../components/Portrait.astro';
 import LinkedIn from '../components/LinkedIn.astro';
 import Stories from '../components/Stories.astro';
 import Laurel from '../components/Laurel.astro';
+import PhotoThumbnail from '../components/PhotoThumbnail.astro';
 import PhotoGroup from '../components/PhotoGroup.astro';
-import { capabilities, clients, credentials, experience, links, profile, recognition, skills, tools } from '../profile';
+import ClientMarquee from '../components/ClientMarquee.astro';
+import { capabilities, credentials, experience, links, profile, recognition, skills, tools } from '../profile';
 
 const title = profile.name + ' — Business Development & IT Staffing';
 const meta = profile.role + ' in ' + profile.city + ', ' + profile.country + '. ' + profile.description;
@@ -31,6 +34,7 @@ const person = {
 };
 const icons = { database: Database, sheet: Sheet, workflow: Workflow, contact: Contact };
 const award = recognition.photos[0];
+const awardName = recognition.title.replace(/ Award$/, '');
 ---
 <Base title={title} description={meta} image={profile.portrait.large} imageAlt={profile.name} type="profile" home schema={person}>
   <section class="hero" aria-labelledby="name">
@@ -55,18 +59,7 @@ const award = recognition.photos[0];
     </div>
   </section>
 
-  <section class="clients wrap" aria-labelledby="client-heading">
-    <h2 class="small-title" id="client-heading">Selected Client Experience</h2>
-    <p class="sr-only">I’ve worked with these clients across my professional roles.</p>
-    <ul>
-      {clients.map(client => <li>
-        <a href={client.url} target="_blank" rel="noopener noreferrer" title={client.name}
-         style={'--logo-width:' + client.width}>
-          <img src={'/clients/'+client.asset} alt={client.name} />
-        </a>
-      </li>)}
-    </ul>
-  </section>
+  <ClientMarquee/>
 
   <section id="about" class="wrap split section-pad">
     <div>
@@ -85,8 +78,8 @@ const award = recognition.photos[0];
     <div class="capabilities">
       {capabilities.map(item => <article>
         <div class="still-life">
-          <img src={`/images/expertise/${item.image}-720.webp`} srcset={`/images/expertise/${item.image}-720.webp 720w, /images/expertise/${item.image}-1200.webp 1200w`} sizes="(max-width: 720px) 88vw, 30vw"
-            loading="lazy" decoding="async" width="1200" height="945" alt="" />
+          <img src={`/images/expertise/${item.image}-720.webp`} srcset={`/images/expertise/${item.image}-400.webp 400w, /images/expertise/${item.image}-720.webp 720w`} sizes="(max-width: 720px) 88vw, 30vw"
+            loading="lazy" decoding="async" width="720" height="720" alt="" />
         </div>
         <h3>{item.name}</h3>
         <p class="tagline">{item.tagline}</p>
@@ -102,7 +95,7 @@ const award = recognition.photos[0];
           <p class="eyebrow">Skills &amp; tools</p>
           <h2 id="skills-heading">How I <em>work</em></h2>
         </div>
-        <p class="skills-intro">The capabilities I bring to client and staffing work, and the products I rely on to research, coordinate and follow through.</p>
+        <p class="skills-intro">I track what each client needs, who’s handling the request and when I owe them an update. These are the skills and tools I use along the way.</p>
       </div>
       <div class="skill-groups">
         {skills.map((group, i) => <article class="skill-group">
@@ -169,19 +162,19 @@ const award = recognition.photos[0];
       <h3>Education &amp; recognition</h3>
       <article class="recognition" aria-labelledby="award-title">
         <div class="award-media">
-          <button type="button" class="award-photo" data-viewer-open="award" data-index="0" data-viewer-label={'Award · ' + recognition.year}>
+          <button type="button" class="award-photo" aria-haspopup="dialog" data-viewer-open="award" data-index="0" data-viewer-label={'Award · ' + recognition.year}>
             <span class="sr-only">Open photo: </span>
-            <img src={award.thumb} width={award.thumbWidth} height={award.thumbHeight} loading="lazy" decoding="async" alt={award.alt} />
+            <PhotoThumbnail photo={award} sizes="(max-width: 720px) 62vw, 310px" />
             <span class="award-photo-hint" aria-hidden="true"><Maximize2 size={15} /> View</span>
           </button>
         </div>
         <div class="award-copy">
           <Laurel class="award-laurel" />
           <p class="award-kicker">Award<span aria-hidden="true"> · </span><span class="sr-only">, </span>{recognition.issuer}<span aria-hidden="true"> · </span><span class="sr-only">, </span>{recognition.year}</p>
-          <h4 id="award-title" class="award-title"><em>Rising Star</em> Award</h4>
-          <p class="award-engraving">The trophy reads “{recognition.engraving}”, with my name and the Ancilar mark.</p>
+          <h4 id="award-title" class="award-title"><em>{awardName}</em>{recognition.title.slice(awardName.length)}</h4>
+          <p class="award-engraving">“{recognition.engraving}” · {profile.name}</p>
           <p class="award-text">{recognition.description}</p>
-          <button type="button" class="button secondary award-button" data-viewer-open="award" data-index="0" data-viewer-label={'Award · ' + recognition.year}>
+          <button type="button" class="button secondary award-button" aria-haspopup="dialog" data-viewer-open="award" data-index="0" data-viewer-label={'Award · ' + recognition.year}>
             View Award <Maximize2 size={17} />
           </button>
         </div>
@@ -208,16 +201,7 @@ const award = recognition.photos[0];
           <CalendarDays size={18}/>{links.meetingLabel}
         </a>
       </div>
-      <div class="contact-links">
-        <a href={links.business}>Business Enquiry <ArrowUpRight/></a>
-        <a href={links.career}>Career Opportunity <ArrowUpRight/></a>
-        <address>
-          <a href={'mailto:' + profile.email}><Mail size={19}/>{profile.email}</a>
-          <a href={links.call}><Phone size={18}/>{profile.phone}</a>
-          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><LinkedIn/>LinkedIn <ArrowUpRight size={16}/></a>
-          {links.whatsapp && <a href={links.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp <ArrowUpRight size={16}/></a>}
-        </address>
-      </div>
+      <ContactLinks/>
     </div>
   </section>
 </Base>

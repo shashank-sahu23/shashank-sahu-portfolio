@@ -22,7 +22,8 @@ import { event, stories } from '../profile';
         <div class="photo-wrap" aria-live="polite" aria-atomic="true">
           {event.photos.map((photo,i) =>
             <figure hidden={i!==0}>
-              <img src={photo.src} width="1280" height="863" loading={i === 0 ? "eager" : "lazy"} fetchpriority="low" alt={photo.alt} />
+              <img src={photo.src} srcset={`${photo.src.replace('.webp','-480.webp')} 480w, ${photo.src.replace('.webp','-900.webp')} 900w, ${photo.src} 1280w`}
+                sizes="(max-width: 720px) 88vw, 45vw" width="1280" height={photo.height} loading="lazy" fetchpriority="low" alt={photo.alt} />
               <figcaption>{photo.caption} <span>Photo by Bengaluru Tech Summit</span></figcaption>
             </figure>
           )}

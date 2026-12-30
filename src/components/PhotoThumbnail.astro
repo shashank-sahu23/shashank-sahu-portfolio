@@ -1,0 +1,11 @@
+---
+import type { Photo } from '../profile';
+interface Props { photo: Photo; sizes: string; lead?: boolean }
+const { photo, sizes, lead = false } = Astro.props;
+const { thumb, thumbWidth, thumbHeight, small, smallWidth, focus, alt } = photo;
+// Only these previews are eligible for automatic downloads. The viewer owns the full image.
+const srcset = small && smallWidth ? `${small} ${smallWidth}w, ${thumb} ${thumbWidth}w` : undefined;
+---
+<img src={thumb} srcset={srcset} sizes={srcset && sizes} width={thumbWidth} height={thumbHeight}
+  alt={alt} style={focus && 'object-position:' + focus} decoding="async"
+  loading={lead ? 'eager' : 'lazy'} fetchpriority={lead ? 'high' : 'auto'}/>
