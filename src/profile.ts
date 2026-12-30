@@ -13,10 +13,31 @@ export const profile = {
   bookingUrl: '', // Add your public https:// scheduling link to switch on Book a Meeting.
   whatsapp: '917089088702', // Clear to use email and phone links only.
   portrait: { large: '/images/shashank-1536.webp', small: '/images/shashank-840.webp' },
-  about: [
-    'I like the moment when a conversation moves from “we need more people” to a clear picture of what a team needs to deliver. Sometimes a business is hiring for the long term. Sometimes it needs an engineer to join a project while that search continues.',
-    'I work with founders, CTOs and other decision-makers across time zones to understand the difference. I bring vendors and delivery teams into the conversation and stay involved after the proposal goes out.',
-  ],
+  about: {
+    intro: 'I like helping teams turn a hiring request into a plan. I start by asking what they need to build and what’s getting in the way.',
+    metrics: [
+      { value: '80+', label: 'Active C2C & C2H Roles' },
+      { value: '2.8+ Yrs', label: 'BD & Staffing Exp.' },
+      { value: 'Global', label: 'Multi-Region Delivery' },
+    ],
+    principles: [
+      {
+        icon: 'focus',
+        title: 'Role Clarity First',
+        copy: 'I work with hiring leads to define the scope, tech stack and start date before sourcing begins.',
+      },
+      {
+        icon: 'sync',
+        title: 'Vendor & Delivery Sync',
+        copy: 'I align recruiters and technical leads on SLAs and feedback from submission to closure.',
+      },
+      {
+        icon: 'global',
+        title: 'Post-Proposal Ownership',
+        copy: 'I follow up across time zones and use quarterly business reviews to plan staffing for additional teams.',
+      },
+    ],
+  },
 };
 
 export const clients = [

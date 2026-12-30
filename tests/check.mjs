@@ -153,6 +153,15 @@ try {
     assert.match(await link.textContent(), /opens in a new tab/);
     assert(await link.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), job.company+' logo loads');
   }
+  const about = page.locator('#about');
+  assert.equal(await about.locator('h2').textContent(), 'Why I do this work');
+  assert.equal(await about.locator('.copy a').getAttribute('href'), experience[0].url);
+  assert((await about.locator('.copy').innerText()).includes(' at ' + experience[0].company));
+  assert.deepEqual(await about.locator('.links a').evaluateAll(as => as.map(a => a.hash)), ['#contact','#experience']);
+  assert.deepEqual(await about.locator('dd').allTextContents(), profile.about.metrics.map(m => m.value));
+  assert.deepEqual(await about.locator('article h3').allTextContents(), profile.about.principles.map(p => p.title));
+  assert.equal(await about.locator('img, picture, video').count(), 0);
+  assert(await about.evaluate(el => el.getAnimations({subtree:true}).length === 0));
   const expertise = page.locator('#expertise');
   const previews = expertise.locator('.stage');
   const motionToggle = expertise.getByRole('button', { includeHidden: true });
@@ -231,6 +240,11 @@ try {
       const name = box('h1'), image = box('.portrait img'), button=box('.actions .secondary');
       return {
         fits: document.documentElement.scrollWidth<=innerWidth,
+        // The decorative curves bleed past the rounded edges. All copy must fit inside.
+        aboutFits:[...document.querySelectorAll('#about .description,#about dl div,#about .summary')].every(el => {
+          const rect = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect();
+          return el.scrollWidth <= el.clientWidth + 1 && rect.left >= parent.left - 1 && rect.right <= parent.right + 1;
+        }),
         expertiseFits:[...document.querySelectorAll('#expertise article')].every(a =>
           a.scrollWidth <= a.clientWidth + 1 && a.offsetHeight > a.querySelector('.stage').offsetHeight),
         expertiseColumns: new Set(Array.from(document.querySelectorAll('#expertise article'), el => el.offsetTop)).size ===
