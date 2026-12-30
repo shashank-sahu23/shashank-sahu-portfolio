@@ -93,9 +93,6 @@ h1 em {letter-spacing:-.046em}
 .clients a:is(:hover,:focus-visible,:active) img{filter:none}
 
 /* Editorial sections */
-#about {align-items:start}
-#about h2 {max-width:8em}
-.about-copy p {font-size:clamp(18px,1.39vw,22px);line-height:1.65}
 .credentials {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,2.2vw,38px)}
 summary {list-style:none}
 summary::-webkit-details-marker {display:none}
@@ -179,7 +176,6 @@ footer a{margin-left:auto;min-height:40px}
   .clients ul{width:100%}
   .clients img{width:calc(var(--logo-width) * .078vw)}
   .timeline article{padding-left:26px}
-  .about-copy p{font-size:17px}
   .credentials{grid-template-columns:1fr 1.3fr}
   .gallery figure img{aspect-ratio:1.1}
   .feature{grid-template-columns:1fr 1fr}
@@ -222,9 +218,6 @@ footer a{margin-left:auto;min-height:40px}
   h2{font-size:clamp(40px,10.8vw,60px)}
   .eyebrow{margin-bottom:19px;gap:11px;font-size:10px}
   .eyebrow::before{width:24px}
-  #about h2{max-width:none}
-  #about .about-copy p{font-size:16px}
-  #about{gap:18px}
   .text-link{margin-top:16px}
   .career-intro h2{margin:0 0 20px;width:100%}
   .career-intro {display:flex;flex-flow:row wrap;gap:0 14px;align-items:center}
