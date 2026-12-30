@@ -1,0 +1,52 @@
+---
+// Shared document shell for every page: metadata, navigation, footer and the photo viewer.
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import Header from '../components/Header.astro';
+import PhotoViewer from '../components/PhotoViewer.astro';
+import { profile } from '../profile';
+import '../styles/site.css';
+
+interface Props {
+  title: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+  type?: string;
+  home?: boolean;
+  schema?: object;
+}
+const { title, description, image, imageAlt, type = 'website', home = false, schema } = Astro.props;
+---
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f9fafb" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta property="og:title" content={title} />
+    <meta property="og:type" content={type} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <link rel="icon" type="image/svg+xml" href="/monogram.svg" />
+    {schema && <script type="application/ld+json" set:html={JSON.stringify(schema)}></script>}
+  </head>
+  <body id="home">
+    <Header home={home} />
+    <main id="main">
+      <slot />
+    </main>
+    <footer>
+      <div class="wrap">
+        <img src="/monogram.svg" width="41" height="34" alt=""/>
+        <span>© {new Date().getFullYear()} {profile.name}</span>
+        <span class="base">{profile.city}, {profile.region}, {profile.country}</span>
+        <a href="#home">Back to top <ArrowUp size={17}/></a>
+      </div>
+    </footer>
+    <PhotoViewer />
+  </body>
+</html>

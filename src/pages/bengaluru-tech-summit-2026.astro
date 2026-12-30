@@ -1,0 +1,122 @@
+---
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
+import CalendarDays from '@lucide/astro/icons/calendar-days';
+import Maximize2 from '@lucide/astro/icons/maximize-2';
+import Mail from '@lucide/astro/icons/mail';
+import Phone from '@lucide/astro/icons/phone';
+import Base from '../layouts/Base.astro';
+import LinkedIn from '../components/LinkedIn.astro';
+import PhotoGroup from '../components/PhotoGroup.astro';
+import { event, links, profile, summitGallery, summitTakeaways } from '../profile';
+
+const [hero, ...moments] = summitGallery;
+const title = 'Bengaluru Tech Summit 2026 — Conversations & Moments | ' + profile.name;
+const description = 'Photographs and reflections from Bengaluru Tech Summit 2026, where ' + profile.name + ' represented Ancilar Technologies and met prospective clients and industry professionals.';
+const label = event.name + ' ' + event.year;
+const number = (i: number) => String(i + 1).padStart(2, '0');
+// Grid placement for the photographs after the opening image; extra photos fall back to thirds.
+const placement = ['wide', 'tall', 'third', 'third', 'third'];
+---
+<Base title={title} description={description} image={hero.src} imageAlt={hero.alt} type="article">
+  <section class="summit-hero" aria-labelledby="summit-title">
+    <div class="wrap summit-hero-grid">
+      <div class="summit-intro">
+        <a class="back-link" href="/#stories"><ArrowLeft size={17} /> Back to the portfolio</a>
+        <p class="eyebrow">Selected work story</p>
+        <h1 id="summit-title">{event.name} <em>{event.year}</em></h1>
+        <p class="event-meta">{event.dates}<span aria-hidden="true"> / </span>{event.venue}</p>
+        <p class="summit-lead">I attended {label} representing Ancilar Technologies, meeting prospective clients and industry professionals across the exhibition floor.</p>
+        <p>These photographs are from my own collection. The captions describe what each one shows: the people I met, the stands I visited and the installations that set the tone for the summit.</p>
+        <div class="summit-actions">
+          <a class="button primary" href="#gallery">View the photographs <ArrowDown size={18} /></a>
+          <a class="text-link" href={event.url} target="_blank" rel="noopener noreferrer">Summit website <ArrowUpRight size={18} /><span class="sr-only"> (opens in a new tab)</span></a>
+        </div>
+      </div>
+      <figure class="summit-hero-photo">
+        <button type="button" class="photo-open" data-viewer-open="summit" data-index="0" data-viewer-label={label}>
+          <span class="sr-only">Open photo: </span>
+          <img src={hero.thumb} srcset={`${hero.thumb} 640w, ${hero.src} ${hero.width}w`} sizes="(max-width: 720px) 88vw, 40vw"
+            width={hero.thumbWidth} height={hero.thumbHeight} fetchpriority="high" decoding="async" alt={hero.alt} />
+          <span class="photo-zoom" aria-hidden="true"><Maximize2 size={18} /></span>
+        </button>
+        <figcaption>
+          <span class="photo-index" aria-hidden="true">01</span>
+          <span class="photo-caption-text"><strong>{hero.title}</strong> {hero.points[0]}</span>
+          <span class="photo-credit">{hero.credit}</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="gallery" class="summit-gallery section-pad" aria-labelledby="gallery-heading">
+    <div class="wrap">
+      <div class="gallery-head">
+        <div>
+          <p class="eyebrow">Conversations &amp; moments</p>
+          <h2 id="gallery-heading">On the <em>floor</em></h2>
+        </div>
+        <p>Select a photograph to see it larger. In the viewer, use the arrow keys or swipe to move between photos.</p>
+      </div>
+      <ol class="photo-grid">
+        {moments.map((photo, i) => <li class={'photo-card ' + (placement[i] || 'third')}>
+          <figure>
+            <button type="button" class="photo-open" data-viewer-open="summit" data-index={i + 1} data-viewer-label={label}>
+              <span class="sr-only">Open photo: </span>
+              <img src={photo.thumb} width={photo.thumbWidth} height={photo.thumbHeight} loading="lazy" decoding="async"
+                alt={photo.alt} style={photo.focus && 'object-position:' + photo.focus} />
+              <span class="photo-zoom" aria-hidden="true"><Maximize2 size={18} /></span>
+            </button>
+            <figcaption>
+              <span class="photo-index" aria-hidden="true">{number(i + 1)}</span>
+              <h3>{photo.title}</h3>
+              <ul>{photo.points.map(point => <li>{point}</li>)}</ul>
+              <p class="photo-credit">{photo.credit}</p>
+            </figcaption>
+          </figure>
+        </li>)}
+      </ol>
+      <PhotoGroup name="summit" photos={summitGallery} />
+    </div>
+  </section>
+
+  <section class="takeaways section-pad" aria-labelledby="takeaways-heading">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Professional takeaways</p>
+        <h2 id="takeaways-heading">What I <em>took away</em></h2>
+      </div>
+      <ol class="takeaway-list">
+        {summitTakeaways.map((item, i) => <li>
+          <span class="takeaway-index" aria-hidden="true">{number(i)}</span>
+          <h3>{item.title}</h3>
+          <p>{item.copy}</p>
+        </li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section id="contact" class="contact summit-contact" aria-labelledby="summit-contact-heading">
+    <div class="section-pad wrap split">
+      <div>
+        <p class="eyebrow">Continue the conversation</p>
+        <h2 id="summit-contact-heading">Let’s <em>talk</em></h2>
+        <p>Did we meet at the summit, or are you exploring a staffing need or a role? I’d be glad to hear from you.</p>
+        <a class="button primary" href={links.meeting} target={profile.bookingUrl ? '_blank' : undefined} rel="noopener noreferrer">
+          <CalendarDays size={18}/>{links.meetingLabel}
+        </a>
+      </div>
+      <div class="contact-links">
+        <a href={links.business}>Business Enquiry <ArrowUpRight/></a>
+        <a href={links.career}>Career Opportunity <ArrowUpRight/></a>
+        <address>
+          <a href={'mailto:' + profile.email}><Mail size={19}/>{profile.email}</a>
+          <a href={links.call}><Phone size={18}/>{profile.phone}</a>
+          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><LinkedIn/>LinkedIn <ArrowUpRight size={16}/></a>
+        </address>
+        <a class="back-link bottom" href="/#stories"><ArrowLeft size={17} /> Back to the summit story on the portfolio</a>
+      </div>
+    </div>
+  </section>
+</Base>

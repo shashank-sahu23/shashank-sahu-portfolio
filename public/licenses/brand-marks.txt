@@ -1,0 +1,17 @@
+Brand marks used on this site
+
+Company and product names, logos and marks belong to their owners. They appear only to identify Shashank Sahu's
+employers and the tools he uses; their use does not imply endorsement.
+
+Employer marks
+- Ancilar Technologies: supplied by Shashank Sahu ("Ancilar logo.jpg") and traced to /logos/ancilar-mark.svg without
+  changing its shape or colour. Official website: https://www.ancilar.com/
+- BestPeers Infosystem: supplied by Shashank Sahu ("Bestpeers Logo.jpg"), cropped and exported as
+  /logos/bestpeers-mark.webp. Official website: https://bestpeers.com/
+
+Tool marks (/tools/)
+- Claude, Codex, ChatGPT (OpenAI), Perplexity, Gemini, LinkedIn and Slack: SVG files from the "logos" collection by
+  Gil Barbara (https://github.com/gilbarbara/logos), published under CC0 1.0 via @iconify-json/logos.
+- Upwork: the "up" mark path from Simple Icons (https://simpleicons.org, CC0 1.0), coloured with the Upwork green used in
+  both Simple Icons and the logos collection (#6FDA44).
+- Microsoft Excel and CRM systems use neutral Lucide icons (ISC licence, see lucide.txt) rather than product logos.

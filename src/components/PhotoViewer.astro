@@ -1,0 +1,121 @@
+---
+// One accessible photo viewer per page. Any button with data-viewer-open="<group>" and data-index opens it.
+// Photo data comes from <script type="application/json" data-viewer-group="<group>"> blocks (see PhotoGroup.astro).
+// Full-size images load only when a photo is opened.
+import X from '@lucide/astro/icons/x';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import ArrowRight from '@lucide/astro/icons/arrow-right';
+import ZoomIn from '@lucide/astro/icons/zoom-in';
+import ZoomOut from '@lucide/astro/icons/zoom-out';
+---
+<dialog class="viewer" aria-labelledby="viewer-title">
+  <div class="viewer-shell">
+    <div class="viewer-stage" data-stage>
+      <img class="viewer-image" alt="" decoding="async" />
+      <button type="button" class="viewer-button viewer-zoom" data-zoom aria-pressed="false" hidden>
+        <ZoomIn class="zoom-in" size={20}/><ZoomOut class="zoom-out" size={20}/><span class="sr-only">Zoom</span>
+      </button>
+    </div>
+    <div class="viewer-panel">
+      <p class="viewer-kicker" data-kicker></p>
+      <h2 id="viewer-title" class="viewer-title" data-title></h2>
+      <ul class="viewer-points" data-points></ul>
+      <p class="viewer-credit" data-credit></p>
+      <div class="viewer-nav" data-nav>
+        <button type="button" class="viewer-button" data-prev aria-label="Previous photo"><ArrowLeft size={20}/></button>
+        <p class="viewer-count" aria-live="polite" data-count></p>
+        <button type="button" class="viewer-button" data-next aria-label="Next photo"><ArrowRight size={20}/></button>
+      </div>
+    </div>
+    <button type="button" class="viewer-button viewer-close" data-close aria-label="Close photo viewer"><X size={22}/></button>
+  </div>
+</dialog>
+<script is:inline>
+(() => {
+  const dialog = document.querySelector('dialog.viewer');
+  if (!dialog || typeof dialog.showModal !== 'function') return;
+  const groups = {};
+  document.querySelectorAll('script[data-viewer-group]').forEach(s => {
+    try { groups[s.dataset.viewerGroup] = JSON.parse(s.textContent); } catch (e) { console.warn('Photo data could not be read', e); }
+  });
+  const $ = s => dialog.querySelector(s);
+  const img = $('.viewer-image'), stage = $('[data-stage]'), kicker = $('[data-kicker]'), title = $('[data-title]');
+  const points = $('[data-points]'), credit = $('[data-credit]'), nav = $('[data-nav]'), count = $('[data-count]');
+  const zoom = $('[data-zoom]'), close = $('[data-close]');
+  let items = [], index = 0, opener = null, label = '';
+
+  function setZoom(on) {
+    stage.classList.toggle('zoomed', on);
+    zoom.setAttribute('aria-pressed', String(on));
+    zoom.querySelector('.sr-only').textContent = on ? 'Fit photo to screen' : 'Zoom in to full size';
+    if (on) requestAnimationFrame(() => { stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2; stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2; });
+  }
+  function ready() {
+    stage.classList.remove('loading');
+    zoom.hidden = !(img.naturalWidth > img.clientWidth * 1.2 || img.naturalHeight > img.clientHeight * 1.2);
+  }
+  function show(i) {
+    index = (i + items.length) % items.length;
+    const item = items[index];
+    setZoom(false);
+    stage.classList.add('loading');
+    img.width = item.width; img.height = item.height;
+    img.alt = item.alt;
+    img.src = item.src;
+    if (img.complete) ready();
+    kicker.textContent = label;
+    title.textContent = item.title;
+    points.replaceChildren(...item.points.map(text => { const li = document.createElement('li'); li.textContent = text; return li; }));
+    credit.textContent = item.credit;
+    count.textContent = items.length > 1 ? (index + 1) + ' of ' + items.length : '';
+    if (items.length > 1) new Image().src = items[(index + 1) % items.length].src;
+  }
+  function open(group, i, trigger) {
+    items = groups[group] || [];
+    if (!items.length) return;
+    opener = trigger;
+    label = trigger.dataset.viewerLabel || '';
+    nav.hidden = items.length < 2;
+    show(i);
+    document.documentElement.classList.add('viewer-open');
+    dialog.showModal();
+    close.focus();
+  }
+  img.addEventListener('load', ready);
+  document.addEventListener('click', e => {
+    const trigger = e.target.closest('[data-viewer-open]');
+    if (!trigger) return;
+    e.preventDefault();
+    open(trigger.dataset.viewerOpen, Number(trigger.dataset.index) || 0, trigger);
+  });
+  $('[data-prev]').addEventListener('click', () => show(index - 1));
+  $('[data-next]').addEventListener('click', () => show(index + 1));
+  zoom.addEventListener('click', () => setZoom(!stage.classList.contains('zoomed')));
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener('keydown', e => {
+    if (items.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      show(index + (e.key === 'ArrowRight' ? 1 : -1));
+    }
+  });
+  dialog.addEventListener('close', () => {
+    document.documentElement.classList.remove('viewer-open');
+    img.removeAttribute('src');
+    if (opener && opener.isConnected) opener.focus();
+  });
+  // Swipe between photos on touch screens. Pinch-zoom stays with the browser.
+  let startX = null, startY = 0;
+  stage.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || stage.classList.contains('zoomed')) return;
+    startX = e.clientX; startY = e.clientY;
+  });
+  stage.addEventListener('pointerup', e => {
+    if (startX === null) return;
+    const dx = e.clientX - startX, dy = e.clientY - startY;
+    startX = null;
+    if (items.length > 1 && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) show(index + (dx < 0 ? 1 : -1));
+  });
+  stage.addEventListener('pointercancel', () => { startX = null; });
+})();
+</script>
