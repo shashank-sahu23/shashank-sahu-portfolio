@@ -1,0 +1,165 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Expertise illustrations for Shashank Sahu's portfolio. One shared studio: same plinth, cove, camera and lights.
+// Concepts: leadership (aligned formation), clients (bridge between two parties), staffing (module joining a team grid).
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const q = new URLSearchParams(location.search);
+const concept = q.get('concept') || 'leadership';
+const W = +q.get('w') || 1600, H = +q.get('h') || 1260;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.44;
+
+// Per-concept accent tints (powder blue, soft sage, champagne)
+const tints = {
+  leadership: { cove: '#eef1f5', glass: '#cfe0f4', att: '#a9c6ea' },
+  clients:    { cove: '#eff2ec', glass: '#d6e0d0', att: '#aec1a6' },
+  staffing:   { cove: '#f4f0e9', glass: '#f2e7d2', att: '#e3cfa8' },
+};
+const t = tints[concept];
+scene.background = new THREE.Color(t.cove);
+
+// Studio cove: floor curving up into a back wall, receives shadows
+{
+  const r = 6;
+  // build as extruded profile along X: simpler as a parametric surface
+  const geo = new THREE.PlaneGeometry(60, 1, 1, 64);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const u = (pos.getY(i) + .5); // 0..1 along depth
+    const z0 = 12 - u * 40; // from front (12) back to -28
+    let y = 0, z = z0;
+    const start = -8; // curve starts at z=-8
+    if (z0 < start) { const d = start - z0; const a = Math.min(d / r, Math.PI/2); z = start - r*Math.sin(a); y = r - r*Math.cos(a); if (d > r*Math.PI/2) { y = r + (d - r*Math.PI/2); z = start - r; } }
+    pos.setXYZ(i, pos.getX(i), y, z);
+  }
+  geo.computeVertexNormals();
+  const cove = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: t.cove, roughness: .96, metalness: 0 }));
+  cove.receiveShadow = true; scene.add(cove);
+}
+
+// Materials
+const porcelain = new THREE.MeshPhysicalMaterial({ color: '#f7f4ee', roughness: .34, clearcoat: .7, clearcoatRoughness: .22, sheen: .2, sheenColor: new THREE.Color('#ffffff') });
+const porcelainWarm = porcelain.clone(); porcelainWarm.color = new THREE.Color('#f3efe6');
+const glass = new THREE.MeshPhysicalMaterial({ color: t.glass, roughness: .42, transmission: 1, thickness: 1.1, ior: 1.4, attenuationColor: new THREE.Color(t.att), attenuationDistance: 2.4, clearcoat: .6, clearcoatRoughness: .2, specularIntensity: .8 });
+const champagne = new THREE.MeshPhysicalMaterial({ color: '#d9c094', metalness: 1, roughness: .26, clearcoat: .3 });
+
+function add(mesh, shadow = true) { mesh.castShadow = shadow; mesh.receiveShadow = true; scene.add(mesh); return mesh; }
+
+// Soft contact shadow: a feathered quad that darkens the surface directly beneath an object
+const shadowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const r = g.createRadialGradient(128,128,8,128,128,128); r.addColorStop(0,'rgba(58,46,32,.55)'); r.addColorStop(.45,'rgba(58,46,32,.26)'); r.addColorStop(1,'rgba(58,46,32,0)');
+  g.fillStyle = r; g.fillRect(0,0,256,256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function contactShadow(parent, x, y, z, sx, sz, opacity = .6) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity, depthWrite: false, toneMapped: false }));
+  m.rotation.x = -Math.PI/2; m.position.set(x, y, z); m.renderOrder = 1; parent.add(m); return m;
+}
+
+// Shared plinth: low porcelain disc with a softly rounded edge
+function plinth(radius = 2.35, h = .24) {
+  const e = .09, pts = [new THREE.Vector2(0, 0), new THREE.Vector2(radius - e, 0)];
+  for (let i = 0; i <= 8; i++) { const a = -Math.PI/2 + Math.PI/2 * i/8; pts.push(new THREE.Vector2(radius - e + e*Math.cos(a), e + e*Math.sin(a))); }
+  for (let i = 0; i <= 8; i++) { const a = Math.PI/2 * i/8; pts.push(new THREE.Vector2(radius - e + e*Math.cos(a), h - e + e*Math.sin(a))); }
+  pts.push(new THREE.Vector2(0, h));
+  const m = add(new THREE.Mesh(new THREE.LatheGeometry(pts, 128), porcelainWarm));
+  return h;
+}
+const top = plinth();
+contactShadow(scene, .25, .003, -.1, 6.4, 6.4, .55);
+
+
+function capsule(r, len, mat) { const g = new THREE.CapsuleGeometry(r, len, 12, 48); const m = add(new THREE.Mesh(g, mat)); return m; }
+function tube(points, radius, mat) { const c = new THREE.CatmullRomCurve3(points); return add(new THREE.Mesh(new THREE.TubeGeometry(c, 96, radius, 16, false), mat)); }
+
+if (concept === 'leadership') {
+  // A guiding module in frosted blue glass leads an aligned chevron of porcelain modules; champagne lines trace the shared direction.
+  const right = new THREE.Vector3(.8, 0, -.6), toward = new THREE.Vector3(.6, 0, .8);
+  const d = right.clone().addScaledVector(toward, .2).normalize(), perp = new THREE.Vector3(d.z, 0, -d.x);
+  const tip = d.clone().multiplyScalar(1.05);
+  const r = .24, len = .5, y0 = top;
+  const leader = capsule(r*1.06, len*1.3, glass); leader.position.set(tip.x, y0 + r*1.06 + len*1.3/2, tip.z);
+  contactShadow(scene, tip.x + .08, y0 + .004, tip.z - .02, .95, .95, .7);
+  const arms = [-1, 1].map(side => [1, 2].map(k => tip.clone().addScaledVector(d, -.62*k).addScaledVector(perp, side*.82*k)));
+  arms.flat().forEach(p => { const m = capsule(r, len, porcelain); m.position.set(p.x, y0 + r + len/2, p.z); contactShadow(scene, p.x + .08, y0 + .004, p.z - .02, .9, .9, .7); });
+  arms.forEach(([p1, p2]) => tube([new THREE.Vector3(p2.x, y0 + .012, p2.z), new THREE.Vector3(p1.x, y0 + .012, p1.z), new THREE.Vector3(tip.x, y0 + .012, tip.z)], .02, champagne));
+  const ring = add(new THREE.Mesh(new THREE.TorusGeometry(.42, .02, 16, 96), champagne)); ring.rotation.x = Math.PI/2; ring.position.set(tip.x, y0 + .022, tip.z);
+}
+
+if (concept === 'clients') {
+  // Two equal porcelain pillars joined by a frosted sage arch: a bridge built from both sides.
+  const pillarH = 1.18, pr = .32;
+  function pillar(x, z) {
+    const e = .1, pts = [new THREE.Vector2(0, 0), new THREE.Vector2(pr, 0)];
+    for (let i = 0; i <= 8; i++) { const a = Math.PI/2 * i/8; pts.push(new THREE.Vector2(pr - e + e*Math.cos(a), pillarH - e + e*Math.sin(a))); }
+    pts.push(new THREE.Vector2(0, pillarH));
+    const m = add(new THREE.Mesh(new THREE.LatheGeometry(pts, 96), porcelain)); m.position.set(x, top, z); contactShadow(scene, x + .1, top + .004, z - .03, 1.25, 1.25, .75); return m;
+  }
+  const A = new THREE.Vector3(-.95, 0, .2), B = new THREE.Vector3(1.0, 0, -.3);
+  pillar(A.x, A.z); pillar(B.x, B.z);
+  const span = A.distanceTo(B) / 2;
+  const arch = add(new THREE.Mesh(new THREE.TorusGeometry(span, .12, 32, 128, Math.PI), glass));
+  arch.position.set((A.x + B.x)/2, top + pillarH - .02, (A.z + B.z)/2);
+  arch.rotation.y = -Math.atan2(B.z - A.z, B.x - A.x);
+  // champagne band on the plinth: the common ground between both parties
+  [A, B].forEach(p => { const ring = add(new THREE.Mesh(new THREE.TorusGeometry(pr + .1, .02, 16, 96), champagne)); ring.rotation.x = Math.PI/2; ring.position.set(p.x, top + .022, p.z); });
+  const bead = add(new THREE.Mesh(new THREE.SphereGeometry(.085, 32, 32), champagne));
+  bead.position.set((A.x + B.x)/2, top + pillarH + span + .04, (A.z + B.z)/2);
+  bead.visible = false;
+}
+
+if (concept === 'staffing') {
+  // A porcelain team grid with one open place; a champagne-glass module settles into it.
+  const s = .58, gap = .1, base = add(new THREE.Mesh(new RoundedBoxGeometry(2.3, .14, 2.3, 6, .05), porcelainWarm));
+  base.position.set(0, top + .07, 0); base.rotation.y = .5;
+  contactShadow(scene, .1, top + .004, -.05, 3.6, 3.6, .55);
+  const group = new THREE.Group(); group.position.set(0, top + .14, 0); group.rotation.y = .5; scene.add(group);
+  const open = [2, 2];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+    const x = (i - 1) * (s + gap), z = (j - 1) * (s + gap);
+    if (i === open[0] && j === open[1]) {
+      // champagne frame marks the open place in the team
+      const f = new THREE.Mesh(new THREE.TorusGeometry(s*.66, .02, 12, 4), champagne);
+      f.rotation.x = Math.PI/2; f.rotation.z = Math.PI/4; f.position.set(x, .018, z); f.castShadow = true; f.receiveShadow = true; group.add(f);
+      const m = new THREE.Mesh(new RoundedBoxGeometry(s, s, s, 6, .12), glass); m.position.set(x, s/2 + .3, z); m.castShadow = true; m.receiveShadow = true; group.add(m);
+      contactShadow(group, x + .04, .006, z, 1.0, 1.0, .38);
+      continue;
+    }
+    const m = new THREE.Mesh(new RoundedBoxGeometry(s, s, s, 6, .12), porcelain); m.position.set(x, s/2, z); m.castShadow = true; m.receiveShadow = true; group.add(m);
+    contactShadow(group, x + .04, .004, z, .95, .95, .6);
+  }
+}
+
+// Lighting: soft key, cool rim, gentle fill
+const key = new THREE.DirectionalLight('#fff4e6', 2.6); key.position.set(-5, 9, 6);
+key.castShadow = true; key.shadow.mapSize.set(4096, 4096); key.shadow.radius = 9; key.shadow.bias = -.0004;
+Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); scene.add(key);
+const contact = new THREE.DirectionalLight('#ffffff', .7); contact.position.set(-.6, 12, 1.2);
+contact.castShadow = true; contact.shadow.mapSize.set(4096, 4096); contact.shadow.radius = 4; contact.shadow.bias = -.0004;
+Object.assign(contact.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 30 }); scene.add(contact);
+scene.add(new THREE.HemisphereLight('#eef4ff', '#f4eee4', .32));
+const rim = new THREE.DirectionalLight('#e6efff', .7); rim.position.set(6, 4, -6); scene.add(rim);
+
+// Camera: identical three-quarter view for all three
+const camera = new THREE.PerspectiveCamera(21, W/H, .1, 100);
+camera.position.set(6.0, 6.7, 8.0); camera.lookAt(0, .5, 0);
+camera.setViewOffset(W, H, 0, H * .02, W, H);
+
+renderer.compile(scene, camera);
+for (let i = 0; i < 3; i++) renderer.render(scene, camera);
+window.__done = true;
+</script></body></html>

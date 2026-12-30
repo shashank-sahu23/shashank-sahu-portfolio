@@ -13,7 +13,10 @@ import { event, stories } from '../profile';
         <h2>{event.name} <em>{event.year}</em></h2>
         <p class="event-meta">{event.month} {event.year}<span aria-hidden="true"> / </span>{event.location}</p>
         {event.text.map(p => <p>{p}</p>)}
-        <a class="text-link" href={event.url} target="_blank" rel="noopener noreferrer">Visit the summit website <ArrowUpRight size={18} /></a>
+        <div class="event-actions">
+          <a class="button primary" href={event.page}>Explore Summit Highlights <ArrowRight size={18} /></a>
+          <a class="text-link" href={event.url} target="_blank" rel="noopener noreferrer">Visit the summit website <ArrowUpRight size={18} /></a>
+        </div>
       </div>
       <div class="gallery" aria-label="Bengaluru Tech Summit event photographs" role="region">
         <div class="photo-wrap" aria-live="polite" aria-atomic="true">

@@ -3,23 +3,50 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { clients, profile, links, event } from '../src/profile.ts';
+import { clients, profile, links, event, experience, capabilities, recognition, summitGallery } from '../src/profile.ts';
 
 const origin = process.env.TEST_URL || 'http://127.0.0.1:3000';
 const executablePath = process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
 const browser = await chromium.launch({executablePath});
 const errors = [];
-try {
-  const context = await browser.newContext({reducedMotion:'reduce', acceptDownloads:true});
-  const page = await context.newPage();
+const watch = page => {
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => {if (r.status() >= 400) errors.push(r.status()+' '+r.url())});
   page.setDefaultTimeout(12000);
+};
+const audit = async (page, label) => {
+  const report = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+  for(const violation of report.violations)errors.push({label,id:violation.id,nodes:violation.nodes.map(n=>[n.target,n.failureSummary])});
+};
+// Opens the photo viewer with `trigger`, checks the photo shown, closes it with `closeWith` and confirms focus returns.
+async function viewPhoto(page, trigger, photo, position, closeWith = 'Escape') {
+  const dialog = page.locator('dialog.viewer');
+  await trigger.click();
+  await dialog.waitFor({ state: 'visible' });
+  const image = page.locator('.viewer-image');
+  await image.evaluate(img => img.decode());
+  assert.equal(await page.locator('.viewer-title').innerText(), photo.title);
+  assert((await image.getAttribute('src')).endsWith(photo.src), 'viewer shows '+photo.src);
+  assert.equal(await image.getAttribute('alt'), photo.alt);
+  assert(await image.evaluate(img => { const r = img.getBoundingClientRect(); return r.width > 40 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; }), 'photo fits the screen');
+  assert.equal(await page.locator('[data-nav]').isVisible(), Boolean(position), 'previous and next appear only for several photos');
+  if (position) assert.equal(await page.locator('.viewer-count').innerText(), position);
+  if (closeWith === 'Escape') await page.keyboard.press('Escape');
+  else await page.getByRole('button', { name: 'Close photo viewer' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the photo that opened the viewer');
+}
+
+try {
+  const context = await browser.newContext({reducedMotion:'reduce', acceptDownloads:true});
+  const page = await context.newPage();
+  watch(page);
 
   await page.goto(origin, { waitUntil:'load', timeout:30000 });
   await page.evaluate(async () => {
     await document.fonts.ready;
-    await Promise.all([...document.images].map(img => {img.loading = 'eager';return img.decode()}));
+    // The viewer's image has no source until a photo is opened.
+    await Promise.all([...document.images].filter(img => img.getAttribute('src')).map(img => {img.loading = 'eager';return img.decode()}));
   });
   assert.equal(await page.locator('h1').innerText(), profile.name);
   assert.equal(await page.locator('.role').innerText(), profile.role);
@@ -30,7 +57,7 @@ try {
     assert.equal(await a.getAttribute('target'), '_blank');
   }
   const destinations = await page.locator('a').evaluateAll(as => as.map(a=>a.getAttribute('href')));
-  for (const url of ['mailto:'+profile.email, links.call, links.business, links.career, links.meeting, profile.linkedin, event.url]) {
+  for (const url of ['mailto:'+profile.email, links.call, links.business, links.career, links.meeting, profile.linkedin, event.url, event.page]) {
     assert(destinations.includes(url),url);
   }
   assert.equal(destinations.some(url=>url.startsWith('https://wa.me/')), Boolean(profile.whatsapp));
@@ -45,6 +72,27 @@ try {
     assert.deepEqual(bytes,await readFile('public'+profile.resume));
   }
   console.log('Contact actions, all destination links, images and PDF passed.');
+
+  // Employer marks and names share one link to the official website, opening in a new tab.
+  for (const job of experience) {
+    const link = page.locator('.timeline a.employer', { hasText: job.company });
+    assert.equal(await link.count(), 1, job.company);
+    assert.equal(await link.getAttribute('href'), job.url);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.match(await link.getAttribute('rel'), /noopener/);
+    assert.match(await link.textContent(), /opens in a new tab/);
+    assert(await link.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), job.company+' logo loads');
+  }
+  // Expertise uses the new illustration family, one image per capability.
+  const art = await page.locator('.capabilities img').evaluateAll(imgs => imgs.map(i => [i.currentSrc, i.naturalWidth]));
+  assert.equal(art.length, capabilities.length);
+  capabilities.forEach((item, i) => { assert(art[i][0].includes('/images/expertise/'+item.image), art[i][0]); assert(art[i][1] > 0); });
+  // Confirmed skills and tools are shown, and every tool mark loads.
+  const skills = await page.locator('#skills').innerText();
+  for (const word of ['SQL', 'Advanced Excel', 'AI agent building', 'Claude', 'Codex', 'Microsoft Excel']) assert(skills.includes(word), word);
+  assert(await page.locator('#skills .tool-mark img').evaluateAll(imgs => imgs.length > 0 && imgs.every(i => i.complete && i.naturalWidth > 0)));
+  console.log('Employer links, Expertise images, skills and tools passed.');
+
   const widths = [320,360,375,390,414,480,600,720,721,768,840,841,912,950,1024,1140,1200,1280,1366,1440,1536,1920,2560];
   for (const width of widths) {
     await page.setViewportSize({width, height:width>1024?850:800});
@@ -103,12 +151,94 @@ try {
       await summary.press('Enter');
       assert(!await d.evaluate(el=>el.open));
     }
+    // The award opens from both the button and the photograph.
+    await viewPhoto(page, page.getByRole('button', { name: 'View Award', exact: true }), recognition.photos[0], '', 'Escape');
+    await viewPhoto(page, page.locator('.award-photo'), recognition.photos[0], '', 'button');
     await page.evaluate(()=>window.scrollTo(0,0));
-    const report = await new AxeBuilder({ page })
-      .withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
-    for(const violation of report.violations)errors.push({width,id:violation.id,nodes:violation.nodes.map(n=>[n.target,n.failureSummary])});
-    console.log('Interactions and automated accessibility audit finished at '+width+' px.');
+    await audit(page, 'home '+width);
+    console.log('Interactions, award viewer and automated accessibility audit finished at '+width+' px.');
   }
+
+  // The summit gallery is a real page: reachable from the home page, on refresh and by direct address.
+  await page.setViewportSize({width:1440, height:900});
+  await page.goto(origin+'/#stories');
+  await page.getByRole('link', { name: 'Explore Summit Highlights' }).click();
+  await page.waitForURL('**'+event.page);
+  const heading = event.name+' '+event.year;
+  assert.equal(await page.locator('h1').innerText(), heading);
+  await page.reload();
+  assert.equal(await page.locator('h1').innerText(), heading);
+  assert.match(await page.title(), /Bengaluru Tech Summit 2026/);
+  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), summitGallery[0].src);
+  const fullSizes = new Set(summitGallery.filter(p => p.src !== p.thumb).slice(1).map(p => p.src));
+  const requested = [];
+  const direct = await context.newPage();
+  watch(direct);
+  direct.on('request', r => requested.push(new URL(r.url()).pathname));
+  await direct.goto(origin+event.page.replace(/\/$/, ''), { waitUntil:'load' });
+  assert.equal(await direct.locator('h1').innerText(), heading);
+  await direct.evaluate(async () => { window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 400)); });
+  await direct.waitForLoadState('networkidle');
+  assert(!requested.some(path => fullSizes.has(path)), 'full-size gallery photos load only when opened');
+  const backLinks = await direct.locator('a[href="/#stories"]').count();
+  assert(backLinks >= 2, 'return links to the summit section');
+  for (const href of [links.business, links.career, links.meeting, 'mailto:'+profile.email, profile.linkedin]) assert(await direct.locator(`a[href="${href}"]`).count() >= 1, href);
+  for (const hash of await direct.locator('a[href^="#"]').evaluateAll(as => as.map(a => a.getAttribute('href')))) assert.equal(await direct.locator(hash).count(), 1, hash);
+  // Every photo opens, shows its caption and returns focus; captions stay visible on the page.
+  const triggers = direct.locator('[data-viewer-open="summit"]');
+  assert.equal(await triggers.count(), summitGallery.length);
+  assert.equal(await direct.locator('.photo-card figcaption h3').count(), summitGallery.length - 1);
+  for (let i = 0; i < summitGallery.length; i++) {
+    await viewPhoto(direct, triggers.nth(i), summitGallery[i], (i+1)+' of '+summitGallery.length, i % 2 ? 'button' : 'Escape');
+  }
+  // Keyboard and button navigation wrap around the gallery.
+  const title = direct.locator('.viewer-title');
+  await triggers.first().click();
+  await direct.keyboard.press('ArrowRight');
+  assert.equal(await title.innerText(), summitGallery[1].title);
+  await direct.keyboard.press('ArrowLeft');
+  await direct.keyboard.press('ArrowLeft');
+  assert.equal(await title.innerText(), summitGallery.at(-1).title);
+  await direct.getByRole('button', { name: 'Next photo' }).click();
+  assert.equal(await title.innerText(), summitGallery[0].title);
+  await direct.keyboard.press('Tab');
+  assert(await direct.evaluate(() => document.activeElement.closest('dialog.viewer') !== null), 'focus stays inside the viewer');
+  await audit(direct, 'summit viewer open');
+  await direct.keyboard.press('Escape');
+  for (const width of [320,375,390,768,1024,1440,1920]) {
+    await direct.setViewportSize({width, height:900});
+    if (!await direct.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) errors.push('summit '+width+' overflow');
+  }
+  for (const width of [1440,390]) {
+    await direct.setViewportSize({width, height:880});
+    await direct.evaluate(() => window.scrollTo(0,0));
+    await audit(direct, 'summit '+width);
+  }
+  console.log('Summit page route, gallery viewer, keyboard navigation and accessibility passed.');
+
+  // Touch: tap a photo, swipe to the next one, close with the close button.
+  const phone = await browser.newContext({ viewport:{width:390, height:844}, hasTouch:true, isMobile:true, deviceScaleFactor:2, reducedMotion:'reduce' });
+  const touch = await phone.newPage();
+  watch(touch);
+  await touch.goto(origin+event.page, { waitUntil:'load' });
+  const photo = touch.locator('[data-viewer-open="summit"]').nth(2);
+  await photo.scrollIntoViewIfNeeded();
+  await photo.tap();
+  await touch.locator('dialog.viewer').waitFor({ state:'visible' });
+  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[2].title);
+  const stage = touch.locator('[data-stage]');
+  await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:300, clientY:300, isPrimary:true });
+  await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:110, clientY:310, isPrimary:true });
+  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[3].title);
+  await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:110, clientY:300, isPrimary:true });
+  await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:320, clientY:300, isPrimary:true });
+  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[2].title);
+  assert(await touch.locator('.viewer-image').evaluate(img => img.getBoundingClientRect().right <= innerWidth + 1));
+  await touch.getByRole('button', { name: 'Close photo viewer' }).tap();
+  await touch.locator('dialog.viewer').waitFor({ state:'hidden' });
+  await phone.close();
+  console.log('Touch tap, swipe and close passed.');
+
   assert.deepEqual(errors,[]);
   console.log('Checks passed.');
 } finally {

@@ -3,17 +3,20 @@ import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import { profile } from '../profile';
+// On the home page the links scroll within the page; on other pages they return to the home page sections.
+const { home = true } = Astro.props;
+const base = home ? '' : '/';
 const sections = ['Home', 'About', 'Expertise', 'Experience', 'Stories'];
 ---
 <a href="#main" class="skip">Skip to content</a>
 <header class="masthead">
   <div class="wrap nav-bar">
-    <a href="#home" aria-label={profile.name + ' home'} class="brand"><img src="/monogram.svg" width="54" height="44" alt="" /></a>
+    <a href={home ? '#home' : '/'} aria-label={profile.name + ' home'} class="brand"><img src="/monogram.svg" width="54" height="44" alt="" /></a>
     <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Open menu">
       <Menu class="open-icon" /><X class="close-icon" />
     </button>
     <nav id="navigation" aria-label="Main">
-      {sections.map((section,i) => <a href={'#'+ section.toLowerCase()} aria-current={!i ? 'location' : undefined}>{section}</a>)}
+      {sections.map((section,i) => <a href={base + '#'+ section.toLowerCase()} aria-current={home && !i ? 'location' : undefined}>{section}</a>)}
     </nav>
     <a href="#contact" class="button talk">Let’s Talk <ArrowUpRight size={18}/></a>
   </div>
@@ -22,9 +25,10 @@ const sections = ['Home', 'About', 'Expertise', 'Experience', 'Stories'];
   const header = document.querySelector<HTMLElement>('.masthead')!;
   const toggle = header.querySelector('button')!;
   const navigation = header.querySelector('nav')!;
-  const links = Array.from(navigation.querySelectorAll('a'));
+  // Only links whose section is on this page take part in the current-section highlight.
+  const links = Array.from(navigation.querySelectorAll('a')).filter(a => a.pathname === location.pathname && document.querySelector(a.hash));
   const destinations = links.map(a => document.querySelector<HTMLElement>(a.hash)!);
-  const contact = document.getElementById('contact')!;
+  const contact = document.getElementById('contact');
   const breakpoint = window.matchMedia('(max-width: 840px)');
   function setMenu(open: boolean) {
     header.classList.toggle('expanded', open);
@@ -33,10 +37,11 @@ const sections = ['Home', 'About', 'Expertise', 'Experience', 'Stories'];
   }
   function refresh() {
     header.classList.toggle('scrolled', window.scrollY > 16);
+    if (!links.length) return;
     const line = Math.max(122, window.innerHeight * .25);
     const nearEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
     let current = -1;
-    if (!nearEnd && contact.getBoundingClientRect().top > line) {
+    if (!nearEnd && (!contact || contact.getBoundingClientRect().top > line)) {
       destinations.forEach((el, i) => { if (el.getBoundingClientRect().top <= line) current = i; });
     }
     links.forEach((link,i) => {

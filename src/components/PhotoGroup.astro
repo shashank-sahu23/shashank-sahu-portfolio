@@ -1,0 +1,9 @@
+---
+// Supplies photo data to the page's PhotoViewer. Only the fields the viewer needs are published.
+import type { Photo } from '../profile';
+interface Props { name: string; photos: Photo[] }
+const { name, photos } = Astro.props;
+const data = photos.map(({ src, width, height, alt, title, points, credit }) => ({ src, width, height, alt, title, points, credit }));
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+---
+<script type="application/json" data-viewer-group={name} set:html={json}></script>
