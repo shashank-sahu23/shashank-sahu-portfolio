@@ -11,7 +11,7 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/shashank-sahu-3421941b9/',
   resume: '/shashank-sahu-resume.pdf',
   bookingUrl: '', // Add your public https:// scheduling link to switch on Book a Meeting.
-  whatsapp: '', // Only after confirmation. Use the country code and phone number.
+  whatsapp: '917089088702', // Clear to use email and phone links only.
   portrait: { large: '/images/shashank-1536.webp', small: '/images/shashank-840.webp' },
   about: [
     'I like the moment when a conversation moves from “we need more people” to a clear picture of what a team needs to deliver. Sometimes a business is hiring for the long term. Sometimes it needs an engineer to join a project while that search continues.',
@@ -260,13 +260,23 @@ export const recognition: { title: string; engraving: string; issuer: string; ye
   ],
 };
 
+const businessMessage = 'Hi Shashank, I came across your portfolio and would like to discuss a potential business collaboration / IT staffing requirement. Could we schedule a quick call to take this forward?';
+const careerMessage = "Hi Shashank, I reviewed your portfolio and experience in Business Development & IT Staffing. I'd like to connect regarding a career opportunity that aligns well with your profile. When would be a good time to speak?";
+
+const encode = (value: string) => encodeURIComponent(value).replaceAll("'", '%27');
 const email = (subject: string, body: string) =>
-  'mailto:' + profile.email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent('Hi Shashank,\r\n\r\n' + body + '\r\n\r\n');
+  'mailto:' + profile.email + '?subject=' + encode(subject) + '&body=' + encode(body);
+const whatsapp = (message: string) =>
+  profile.whatsapp && 'https://wa.me/' + profile.whatsapp.replace(/\D/g, '') + '?text=' + encode(message);
+
 export const links = {
-  business: email('Business Enquiry', 'I’d like to discuss a staffing need or a potential collaboration.'),
-  career: email('Career Opportunity', 'I’d like to talk with you about an opportunity at our company.'),
-  meeting: profile.bookingUrl || email('Meeting Request', 'Could we arrange a meeting? Here’s what I’d like to discuss, along with my availability and time zone.'),
+  business: email('Business Enquiry', businessMessage),
+  career: email('Career Opportunity', careerMessage),
+  businessChat: whatsapp(businessMessage),
+  careerChat: whatsapp(careerMessage),
+  email: email('Portfolio Enquiry', 'Hi Shashank, I came across your portfolio and would like to connect.'),
+  whatsapp: whatsapp('Hi Shashank, I found your number on your portfolio and would like to connect.'),
+  meeting: profile.bookingUrl || email('Meeting Request', 'Hi Shashank,\r\n\r\nCould we arrange a meeting? Here’s what I’d like to discuss, along with my availability and time zone.\r\n\r\n'),
   meetingLabel: profile.bookingUrl ? 'Book a Meeting' : 'Request a Meeting',
   call: 'tel:' + profile.phone.replace(/[^+\d]/g, ''),
-  whatsapp: profile.whatsapp && 'https://wa.me/' + profile.whatsapp.replace(/\D/g, ''),
 };

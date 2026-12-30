@@ -13,13 +13,15 @@ import Database from '@lucide/astro/icons/database';
 import Sheet from '@lucide/astro/icons/sheet';
 import Workflow from '@lucide/astro/icons/workflow';
 import Contact from '@lucide/astro/icons/contact';
+import ContactLinks from '../components/ContactLinks.astro';
 import Base from '../layouts/Base.astro';
 import Portrait from '../components/Portrait.astro';
 import LinkedIn from '../components/LinkedIn.astro';
 import Stories from '../components/Stories.astro';
 import Laurel from '../components/Laurel.astro';
 import PhotoGroup from '../components/PhotoGroup.astro';
-import { capabilities, clients, credentials, experience, links, profile, recognition, skills, tools } from '../profile';
+import ClientMarquee from '../components/ClientMarquee.astro';
+import { capabilities, credentials, experience, links, profile, recognition, skills, tools } from '../profile';
 
 const title = profile.name + ' — Business Development & IT Staffing';
 const meta = profile.role + ' in ' + profile.city + ', ' + profile.country + '. ' + profile.description;
@@ -55,18 +57,7 @@ const award = recognition.photos[0];
     </div>
   </section>
 
-  <section class="clients wrap" aria-labelledby="client-heading">
-    <h2 class="small-title" id="client-heading">Selected Client Experience</h2>
-    <p class="sr-only">I’ve worked with these clients across my professional roles.</p>
-    <ul>
-      {clients.map(client => <li>
-        <a href={client.url} target="_blank" rel="noopener noreferrer" title={client.name}
-         style={'--logo-width:' + client.width}>
-          <img src={'/clients/'+client.asset} alt={client.name} />
-        </a>
-      </li>)}
-    </ul>
-  </section>
+  <ClientMarquee/>
 
   <section id="about" class="wrap split section-pad">
     <div>
@@ -208,16 +199,7 @@ const award = recognition.photos[0];
           <CalendarDays size={18}/>{links.meetingLabel}
         </a>
       </div>
-      <div class="contact-links">
-        <a href={links.business}>Business Enquiry <ArrowUpRight/></a>
-        <a href={links.career}>Career Opportunity <ArrowUpRight/></a>
-        <address>
-          <a href={'mailto:' + profile.email}><Mail size={19}/>{profile.email}</a>
-          <a href={links.call}><Phone size={18}/>{profile.phone}</a>
-          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><LinkedIn/>LinkedIn <ArrowUpRight size={16}/></a>
-          {links.whatsapp && <a href={links.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp <ArrowUpRight size={16}/></a>}
-        </address>
-      </div>
+      <ContactLinks/>
     </div>
   </section>
 </Base>

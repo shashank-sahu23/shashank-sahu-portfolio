@@ -24,7 +24,7 @@ This is a private, static Astro site with two pages: the portfolio at `/` and th
 | Item | Current behaviour | How to update |
 | --- | --- | --- |
 | Meetings | Request a Meeting opens an addressed email | Set `profile.bookingUrl` to a public HTTPS calendar link. The button changes to Book a Meeting. |
-| WhatsApp | Hidden. Calling works independently. | Set `profile.whatsapp` to the confirmed number with country code. |
+| WhatsApp | Both contact sections use prefilled WhatsApp chats with matching email options. The hero retains direct calling. | Edit `profile.whatsapp` and the messages in `src/profile.ts`. Clear the number to use email and telephone links only. |
 | Summit section photos | Two credited photographs of the event from the organiser on the home page; Shashank’s own photos on the gallery page | Organiser photos stay in `event.photos` with the credit in `Stories.astro`; personal photos are in `summitGallery`. |
 | Portrait | AI-assisted restyling of the supplied image with a navy blazer and skyline. The script name is decorative lettering. | Replace the two WebP sizes in `public/images/` with a similarly framed 3:2 image. Adjust `.portrait` for a different crop. |
 | Résumé | Original two-page PDF | Replace `public/shashank-sahu-resume.pdf` or set `profile.resume` to an empty string to hide the links. |

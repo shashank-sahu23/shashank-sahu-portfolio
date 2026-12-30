@@ -37,6 +37,72 @@ async function viewPhoto(page, trigger, photo, position, closeWith = 'Escape') {
   assert(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the photo that opened the viewer');
 }
 
+async function checkContact(page) {
+  const contact = page.locator('#contact');
+  const messages = [
+    'Hi Shashank, I came across your portfolio and would like to discuss a potential business collaboration / IT staffing requirement. Could we schedule a quick call to take this forward?',
+    "Hi Shashank, I reviewed your portfolio and experience in Business Development & IT Staffing. I'd like to connect regarding a career opportunity that aligns well with your profile. When would be a good time to speak?",
+    'Hi Shashank, I found your number on your portfolio and would like to connect.',
+  ];
+  const chats = contact.locator('a[href^="https://wa.me/"]');
+  assert.equal(await chats.count(), 3);
+  for (const [index, text] of messages.entries()) {
+    const a = chats.nth(index);
+    assert.equal(await a.getAttribute('href'), 'https://wa.me/917089088702?text='+encodeURIComponent(text).replaceAll("'",'%27'));
+    assert.equal(await a.getAttribute('target'),'_blank');
+    assert.equal(await a.getAttribute('rel'),'noopener noreferrer');
+    if (index < 2) {
+      const fallback = new URL(await contact.locator('.email-option').nth(index).getAttribute('href'));
+      assert.equal(fallback.protocol, 'mailto:');
+      assert.equal(fallback.pathname, profile.email);
+      assert.equal(fallback.searchParams.get('subject'), ['Business Enquiry','Career Opportunity'][index]);
+      assert.equal(fallback.searchParams.get('body'), text);
+    }
+  }
+  assert.equal(await contact.locator('address a').first().getAttribute('href'),
+    'mailto:sahushashank589@gmail.com?subject=Portfolio%20Enquiry&body=Hi%20Shashank%2C%20I%20came%20across%20your%20portfolio%20and%20would%20like%20to%20connect.');
+}
+
+async function checkMarquee(page) {
+  const strip = page.locator('#client-strip');
+  const toggle = page.locator('.client-title button');
+  const groups = strip.locator('ul');
+  const states = () => groups.evaluateAll(els => els.map(el => getComputedStyle(el).animationPlayState));
+  assert.equal(await toggle.isVisible(),false);
+  assert.equal(await groups.last().isVisible(),false);
+  assert.equal(await groups.first().evaluate(el => el.getAnimations().length),0);
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  await page.mouse.move(0,0);
+  for (const width of [320,390,768,1440,2560]) {
+    await page.setViewportSize({width, height:900});
+    await strip.scrollIntoViewIfNeeded();
+    assert.deepEqual(await states(), ['running','running']);
+    assert.equal(await strip.getByRole('link').count(), clients.length);
+    assert(await strip.evaluate(el => {
+      const [first,second] = [...el.children].map(list => list.getBoundingClientRect());
+      return first.width >= el.clientWidth - 1 && Math.abs(first.width - second.width) < 0.01 &&
+        Math.abs(first.right - second.left) < 1 && document.documentElement.scrollWidth <= innerWidth;
+    }), 'continuous logo groups at '+width);
+  }
+  const first = groups.first().locator('a').first();
+  await strip.hover();
+  assert.deepEqual(await states(), ['paused','paused']);
+  await first.hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('#client-strip img')).filter === 'none');
+  await toggle.click();
+  assert.deepEqual(await states(), ['paused','paused']);
+  await toggle.click();
+  assert.deepEqual(await states(), ['running','running']);
+  await page.setViewportSize({width:390,height:844});
+  for (const a of await groups.first().locator('a').all()) {
+    await page.keyboard.press('Tab');
+    assert(await a.evaluate(el => el === document.activeElement && el.getBoundingClientRect().right <= innerWidth));
+    assert.equal(await groups.last().isVisible(), false);
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  console.log('Responsive marquee, motion preferences, pause, colour and keyboard checks passed.');
+}
+
 try {
   const context = await browser.newContext({reducedMotion:'reduce', acceptDownloads:true});
   const page = await context.newPage();
@@ -50,7 +116,8 @@ try {
   });
   assert.equal(await page.locator('h1').innerText(), profile.name);
   assert.equal(await page.locator('.role').innerText(), profile.role);
-  assert.equal(await page.locator('.clients a').count(), clients.length);
+  await checkContact(page);
+  await checkMarquee(page);
   for (const client of clients) {
     const a = page.locator('.clients').getByRole('link',{name:client.name});
     assert.equal(await a.getAttribute('href'), client.url);
@@ -182,7 +249,8 @@ try {
   assert(!requested.some(path => fullSizes.has(path)), 'full-size gallery photos load only when opened');
   const backLinks = await direct.locator('a[href="/#stories"]').count();
   assert(backLinks >= 2, 'return links to the summit section');
-  for (const href of [links.business, links.career, links.meeting, 'mailto:'+profile.email, profile.linkedin]) assert(await direct.locator(`a[href="${href}"]`).count() >= 1, href);
+  await checkContact(direct);
+  for (const href of [links.business, links.career, links.meeting, links.email, profile.linkedin]) assert(await direct.locator(`a[href="${href}"]`).count() >= 1, href);
   for (const hash of await direct.locator('a[href^="#"]').evaluateAll(as => as.map(a => a.getAttribute('href')))) assert.equal(await direct.locator(hash).count(), 1, hash);
   // Every photo opens, shows its caption and returns focus; captions stay visible on the page.
   const triggers = direct.locator('[data-viewer-open="summit"]');

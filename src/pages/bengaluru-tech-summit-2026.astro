@@ -4,10 +4,8 @@ import ArrowDown from '@lucide/astro/icons/arrow-down';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import CalendarDays from '@lucide/astro/icons/calendar-days';
 import Maximize2 from '@lucide/astro/icons/maximize-2';
-import Mail from '@lucide/astro/icons/mail';
-import Phone from '@lucide/astro/icons/phone';
+import ContactLinks from '../components/ContactLinks.astro';
 import Base from '../layouts/Base.astro';
-import LinkedIn from '../components/LinkedIn.astro';
 import PhotoGroup from '../components/PhotoGroup.astro';
 import { event, links, profile, summitGallery, summitTakeaways } from '../profile';
 
@@ -107,16 +105,9 @@ const placement = ['wide', 'tall', 'third', 'third', 'third'];
           <CalendarDays size={18}/>{links.meetingLabel}
         </a>
       </div>
-      <div class="contact-links">
-        <a href={links.business}>Business Enquiry <ArrowUpRight/></a>
-        <a href={links.career}>Career Opportunity <ArrowUpRight/></a>
-        <address>
-          <a href={'mailto:' + profile.email}><Mail size={19}/>{profile.email}</a>
-          <a href={links.call}><Phone size={18}/>{profile.phone}</a>
-          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><LinkedIn/>LinkedIn <ArrowUpRight size={16}/></a>
-        </address>
+      <ContactLinks>
         <a class="back-link bottom" href="/#stories"><ArrowLeft size={17} /> Back to the summit story on the portfolio</a>
-      </div>
+      </ContactLinks>
     </div>
   </section>
 </Base>
