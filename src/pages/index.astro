@@ -11,8 +11,7 @@ import Maximize2 from '@lucide/astro/icons/maximize-2';
 import Database from '@lucide/astro/icons/database';
 import Sheet from '@lucide/astro/icons/sheet';
 import Workflow from '@lucide/astro/icons/workflow';
-import Radar from '@lucide/astro/icons/radar';
-import Contact from '@lucide/astro/icons/contact';
+import Toolkit from '../components/Toolkit.astro';
 import ContactLinks from '../components/ContactLinks.astro';
 import Enterprise from '../components/Enterprise.astro';
 import Base from '../layouts/Base.astro';
@@ -23,7 +22,7 @@ import Laurel from '../components/Laurel.astro';
 import PhotoThumbnail from '../components/PhotoThumbnail.astro';
 import PhotoGroup from '../components/PhotoGroup.astro';
 import ClientMarquee from '../components/ClientMarquee.astro';
-import { capabilities, credentials, experience, links, profile, recognition, skills, tools } from '../profile';
+import { capabilities, credentials, experience, links, profile, recognition, skills } from '../profile';
 
 const title = profile.name + ' — Business Development & IT Staffing';
 const meta = profile.role + ' in ' + profile.city + ', ' + profile.country + '. ' + profile.description;
@@ -32,7 +31,7 @@ const person = {
   sameAs: [profile.linkedin], worksFor: { '@type': 'Organization', name: experience[0].company },
   address: { '@type': 'PostalAddress', addressLocality: profile.city, addressRegion: profile.region, addressCountry: 'IN' },
 };
-const icons = { database: Database, sheet: Sheet, workflow: Workflow, contact: Contact, radar: Radar };
+const icons = { database: Database, sheet: Sheet, workflow: Workflow };
 const award = recognition.photos[0];
 const awardName = recognition.title.replace(/ Award$/, '');
 ---
@@ -109,25 +108,7 @@ const awardName = recognition.title.replace(/ Award$/, '');
           </ul>
         </article>)}
       </div>
-      <div class="tools" aria-labelledby="tools-heading">
-        <h3 id="tools-heading" class="tools-title">Tools I use</h3>
-        <div class="tool-groups">
-          {tools.map(group => <div class="tool-group">
-            <h4>{group.group}</h4>
-            <ul>
-              {group.items.map(tool => {
-                const Icon = tool.icon && icons[tool.icon];
-                return <li class="tool">
-                  <span class="tool-mark">
-                    {tool.logo ? <img src={'/tools/' + tool.logo} alt="" width="26" height="26" loading="lazy" decoding="async" /> : Icon && <Icon size={22} aria-hidden="true" />}
-                  </span>
-                  <span class="tool-text"><span class="tool-name">{tool.name}</span><span class="tool-note">{tool.note}</span></span>
-                </li>;
-              })}
-            </ul>
-          </div>)}
-        </div>
-      </div>
+      <Toolkit />
     </div>
   </section>
 

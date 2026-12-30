@@ -115,37 +115,37 @@ export const skills: { name: string; copy: string; highlight?: string; items: (s
 ];
 
 // Products and operational workflows. `logo` is a file in public/tools/; `icon` uses a neutral symbol where no licensed logo is used.
-export const tools: { group: string; items: { name: string; note: string; logo?: string; icon?: 'sheet' | 'contact' | 'radar' | 'workflow' }[] }[] = [
+export const tools: { group: string; items: { name: string; tag: string; note: string; logo?: string; icon?: 'sheet' | 'contact' | 'radar' | 'workflow' }[] }[] = [
   {
     group: 'Prospecting & networking',
     items: [
-      { name: 'LinkedIn & Sales Navigator', note: 'Account research, outreach and networking', logo: 'linkedin.svg' },
-      { name: 'Upwork', note: 'Prospecting for IT services and staffing', logo: 'upwork.svg' },
+      { name: 'LinkedIn & Sales Navigator', tag: 'Networking', note: 'Account research, outreach and networking', logo: 'linkedin.svg' },
+      { name: 'Upwork', tag: 'Prospecting', note: 'Prospecting for IT services and staffing', logo: 'upwork.svg' },
     ],
   },
   {
     group: 'AI assistants',
     items: [
-      { name: 'Claude', note: 'Research, writing and agent building', logo: 'claude.svg' },
-      { name: 'Codex', note: 'Coding assistance and workflow support', logo: 'codex.svg' },
-      { name: 'ChatGPT', note: 'Research and personalised outreach', logo: 'chatgpt.svg' },
-      { name: 'Perplexity', note: 'Market and account research', logo: 'perplexity.svg' },
-      { name: 'Gemini', note: 'Research support', logo: 'gemini.svg' },
+      { name: 'Claude', tag: 'Writing', note: 'Research, writing and agent building', logo: 'claude.svg' },
+      { name: 'Codex', tag: 'Coding', note: 'Coding assistance and workflow support', logo: 'codex.svg' },
+      { name: 'ChatGPT', tag: 'Outreach', note: 'Research and personalised outreach', logo: 'chatgpt.svg' },
+      { name: 'Perplexity', tag: 'Research', note: 'Market and account research', logo: 'perplexity.svg' },
+      { name: 'Gemini', tag: 'Research', note: 'Research support', logo: 'gemini.svg' },
     ],
   },
   {
     group: 'Coordination & data',
     items: [
-      { name: 'Microsoft Excel', note: 'Pipeline trackers and reporting', logo: 'excel.svg' },
-      { name: 'Slack', note: 'Team and vendor coordination', logo: 'slack.svg' },
-      { name: 'CRM systems', note: 'Pipeline tracking and follow-ups', icon: 'contact' },
+      { name: 'Microsoft Excel', tag: 'Reporting', note: 'Pipeline trackers and reporting', logo: 'excel.svg' },
+      { name: 'Slack', tag: 'Coordination', note: 'Team and vendor coordination', logo: 'slack.svg' },
+      { name: 'CRM systems', tag: 'Pipeline', note: 'Pipeline tracking and follow-ups', icon: 'contact' },
     ],
   },
   {
     group: 'Enterprise & GTM Operations',
     items: [
-      { name: 'Account & Signal Intelligence', note: 'LinkedIn Sales Navigator, hiring-signal tracking and market research workflows', icon: 'radar' },
-      { name: 'Delivery & Pipeline Ops', note: 'ATS, CRM and VMS coordination with structured Excel and SQL KPI trackers', icon: 'workflow' },
+      { name: 'Account & Signal Intelligence', tag: 'Intelligence', note: 'LinkedIn Sales Navigator, hiring-signal tracking and market research workflows', icon: 'radar' },
+      { name: 'Delivery & Pipeline Ops', tag: 'Delivery', note: 'ATS, CRM and VMS coordination with structured Excel and SQL KPI trackers', icon: 'workflow' },
     ],
   },
 ];

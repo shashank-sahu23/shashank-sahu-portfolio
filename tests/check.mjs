@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { clients, profile, links, event, experience, enterprise, capabilities, recognition, summitGallery } from '../src/profile.ts';
+import { clients, profile, links, event, experience, enterprise, capabilities, tools, recognition, summitGallery } from '../src/profile.ts';
 
 const origin = process.env.TEST_URL || 'http://127.0.0.1:3000';
 const executablePath = process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
@@ -173,6 +173,31 @@ try {
   const skills = await page.locator('#skills').innerText();
   for (const word of ['SQL', 'Advanced Excel', 'AI agent building', 'Claude', 'Codex', 'Microsoft Excel']) assert(skills.includes(word), word);
   assert(await page.locator('#skills .tool-mark img').evaluateAll(imgs => imgs.length > 0 && imgs.every(i => i.complete && i.naturalWidth > 0)));
+  const toolkit = page.locator('.tools');
+  const items = tools.flatMap(group => group.items);
+  assert.deepEqual(await toolkit.locator('h4').allTextContents(), tools.map(group => group.group));
+  assert.deepEqual(await toolkit.locator('.tool-name').allTextContents(), items.map(item => item.name));
+  assert.deepEqual(await toolkit.locator('.tool-note').allTextContents(), items.map(item => item.note));
+  assert.deepEqual(await toolkit.locator('.tag').allTextContents(), items.map(item => item.tag));
+  assert.equal(await toolkit.locator('.tool-mark > :is(img,svg)').count(), items.length);
+
+  const motion = toolkit.locator('.motion');
+  const animations = toolkit.locator('.signal i:first-child, .pulse');
+  const states = () => animations.evaluateAll(els => [...new Set(els.map(el => getComputedStyle(el).animationPlayState))]);
+  assert(await motion.isHidden());
+  assert(await animations.evaluateAll(els => els.length && els.every(el => getComputedStyle(el).animationName === 'none')));
+  await toolkit.evaluate(el => el.scrollIntoView({block:'start'}));
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForSelector('.tools.running');
+  await motion.focus();
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await states(), ['paused']);
+  assert.equal(await motion.getAttribute('aria-label'), 'Play signal animation');
+  await page.keyboard.press('Space');
+  assert.deepEqual(await states(), ['running']);
+  assert.equal(await motion.getAttribute('aria-label'), 'Pause signal animation');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await motion.waitFor({state:'hidden'});
   console.log('Employer links, Expertise images, skills and tools passed.');
 
   const widths = [320,360,375,390,414,480,600,720,721,768,840,841,912,950,1024,1140,1200,1280,1366,1440,1536,1920,2560];
@@ -184,6 +209,8 @@ try {
       return {
         fits: document.documentElement.scrollWidth<=innerWidth,
         nameFits:name.right<=innerWidth,
+        toolsFit:[...document.querySelectorAll('.tool-group,.tool,.tool-name,.tool-note,.tag')].every(el => el.scrollWidth <= el.clientWidth+1),
+        toolColumns: (box('.tool-group').left === box('.tool-group:nth-child(2)').left) === (innerWidth <= 720),
         headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
         noOverlap: name.bottom<box('.portrait').top,
         buttonsClear:button.bottom<image.top,
