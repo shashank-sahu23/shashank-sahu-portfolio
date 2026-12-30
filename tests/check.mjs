@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { clients, profile, links, event, experience, capabilities, recognition, summitGallery } from '../src/profile.ts';
+import { clients, profile, links, event, experience, enterprise, capabilities, recognition, summitGallery } from '../src/profile.ts';
 
 const origin = process.env.TEST_URL || 'http://127.0.0.1:3000';
 const executablePath = process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
@@ -154,6 +154,18 @@ try {
   const art = await page.locator('.capabilities img').evaluateAll(imgs => imgs.map(i => [i.currentSrc, i.naturalWidth]));
   assert.equal(art.length, capabilities.length);
   capabilities.forEach((item, i) => { assert(art[i][0].includes('/images/expertise/'+item.image), art[i][0]); assert(art[i][1] > 0); });
+  const markets = page.locator('#enterprise');
+  assert.equal(await markets.locator('h2').textContent(), 'Enterprise clients & global IT acquisition');
+  assert.equal(await markets.locator('.enterprise-lead').textContent(), enterprise.lead);
+  assert.deepEqual(await markets.locator('.markets li').allTextContents(), enterprise.markets);
+  assert.deepEqual(await markets.locator('article h3').allTextContents(), enterprise.cards.map(card => card.title));
+  assert.equal(await markets.locator('blockquote p').textContent(), enterprise.focus);
+  assert.deepEqual(await page.locator('.skill-index').allTextContents(), ['01','02','03','04','05']);
+  assert.equal(await page.locator('.skill-wide h3').textContent(), 'Enterprise & Global Acquisition');
+  assert.equal(await page.locator('.skill-wide strong').textContent(), 'AI-Driven Engineering & Acquisition');
+  assert.equal(await page.locator('.skill-wide li').count(), 5);
+  assert.deepEqual(await page.locator('.tool-group:last-child .tool-name').allTextContents(),
+    ['Account & Signal Intelligence', 'Delivery & Pipeline Ops']);
   // Confirmed skills and tools are shown, and every tool mark loads.
   const skills = await page.locator('#skills').innerText();
   for (const word of ['SQL', 'Advanced Excel', 'AI agent building', 'Claude', 'Codex', 'Microsoft Excel']) assert(skills.includes(word), word);
@@ -169,6 +181,7 @@ try {
       return {
         fits: document.documentElement.scrollWidth<=innerWidth,
         nameFits:name.right<=innerWidth,
+        headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
         noOverlap: name.bottom<image.top || name.right<image.x + .49*image.width,
         buttonsClear:button.bottom<image.top || button.right<image.x+.34*image.width,
         reducedMotion:getComputedStyle(document.documentElement).scrollBehavior==='auto',
@@ -193,7 +206,7 @@ try {
       assert(!await nav.isVisible());
       assert(await toggle.evaluate(el=>el===document.activeElement));
     }
-    for(const id of ['about','expertise','experience','stories']) {
+    for(const id of ['about','expertise','enterprise','experience','stories']) {
       if(small)await toggle.click();
       await nav.locator('[href="#'+id+'"]').click();
       await page.waitForURL('**/#'+id);
@@ -254,6 +267,7 @@ try {
   await direct.evaluate(async () => { window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 400)); });
   await direct.waitForLoadState('networkidle');
   assert(!requested.some(path => fullSizes.has(path)), 'full-size gallery photos load only when opened');
+  assert.equal(await direct.locator('nav a[href="/#enterprise"]').count(), 1);
   const backLinks = await direct.locator('a[href="/#stories"]').count();
   assert(backLinks >= 2, 'return links to the summit section');
   await checkContact(direct);

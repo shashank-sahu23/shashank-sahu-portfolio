@@ -5,7 +5,7 @@ export const profile = {
   city: 'Indore',
   region: 'Madhya Pradesh',
   country: 'India',
-  description: 'I lead a business development team, manage client accounts, and help companies grow their engineering teams through IT staffing and staff augmentation.',
+  description: 'I lead a business development team and help global clients build AI and software engineering teams through IT staffing and staff augmentation.',
   email: 'sahushashank589@gmail.com',
   phone: '+91 7089088702',
   linkedin: 'https://www.linkedin.com/in/shashank-sahu-3421941b9/',
@@ -15,7 +15,7 @@ export const profile = {
   portrait: { large: '/images/shashank-1536.webp', small: '/images/shashank-840.webp' },
   about: [
     'I like the moment when a conversation moves from “we need more people” to a clear picture of what a team needs to deliver. Sometimes a business is hiring for the long term. Sometimes it needs an engineer to join a project while that search continues.',
-    'My job is to understand the difference. I bring clients, vendors and delivery teams together, agree on who will do what, and stay involved after the proposal goes out. That follow-through is how I build relationships.',
+    'I work with founders, CTOs and other decision-makers across time zones to understand the difference. I bring vendors and delivery teams into the conversation and stay involved after the proposal goes out.',
   ],
 };
 
@@ -38,20 +38,48 @@ export const capabilities = [
   {
     name: 'Client relationships',
     tagline: 'Building relationships through clarity and consistency.',
-    copy: 'I manage multiple accounts. I ask what clients need to deliver, bring in technical colleagues to clarify the scope and keep clients updated as the proposal takes shape.',
+    copy: 'I manage multiple client accounts. I work with technology leaders and delivery teams to agree on scope and keep everyone informed as the proposal takes shape.',
     image: 'expertise-client-relationships',
   },
   {
     name: 'Staff augmentation',
     tagline: 'Connecting business requirements with the right talent.',
-    copy: 'I help clients define the work an engineer will take on. I use that brief to coordinate with staffing partners and support hiring when needed.',
+    copy: 'I help clients choose between adding an engineer to an existing team and bringing in a dedicated team for AI-driven development. I coordinate staffing and support hiring when needed.',
     image: 'expertise-staff-augmentation',
   },
 ];
 
+export const enterprise = {
+  lead: 'I work with global businesses, startups, IT companies, and enterprises to help them scale their technology capabilities through AI-driven solutions, software engineering, and flexible development engagement models. I collaborate with founders, CTOs, technology leaders, and decision-makers to understand business challenges and deliver the right AI and engineering capabilities.',
+  markets: ['USA', 'UK', 'Europe', 'Canada', 'Australia', 'Middle East', 'South Africa', 'APAC'],
+  focus: 'My focus is on building long-term global technology partnerships and helping businesses accelerate innovation through AI and engineering.',
+  cards: [
+    {
+      icon: 'people',
+      title: 'Executive & Buying-Committee Alignment',
+      copy: 'I bring founders, CTOs, VPs of Engineering and talent acquisition leads together with procurement and IT security early to agree on scope, budgets and timelines.',
+    },
+    {
+      icon: 'layers',
+      title: 'Engagement & Delivery Models',
+      copy: 'I match staff augmentation, dedicated pods and AI-enabled engineering teams to delivery milestones. I also help clients choose between contract, corp-to-corp (C2C) and contract-to-hire (C2H) arrangements.',
+    },
+    {
+      icon: 'governance',
+      title: 'Commercial, VMS & Compliance Governance',
+      copy: 'I coordinate multiple vendors in the VMS, check rate cards against master service agreements (MSAs) and verify invoices. Agreed SLAs guide my follow-up from candidate submission to interview.',
+    },
+    {
+      icon: 'network',
+      title: 'Cross-Border Account Expansion',
+      copy: 'I coordinate discovery calls and handoffs across time zones. In quarterly business reviews (QBRs), I look for ways to extend a working partnership from one business unit to adjacent teams.',
+    },
+  ],
+} as const;
+
 // Practical capabilities, kept separate from the products below. An item can be plain text or { label, icon }.
 // Icons available: 'database', 'sheet' and 'workflow'. Add only skills Shashank has confirmed.
-export const skills: { name: string; copy: string; items: (string | { label: string; icon: 'database' | 'sheet' | 'workflow' })[] }[] = [
+export const skills: { name: string; copy: string; highlight?: string; items: (string | { label: string; icon: 'database' | 'sheet' | 'workflow' })[] }[] = [
   {
     name: 'Business Development & Client Relationships',
     copy: 'Finding the right accounts and keeping each conversation moving towards a clear proposal.',
@@ -72,10 +100,22 @@ export const skills: { name: string; copy: string; items: (string | { label: str
     copy: 'Using AI to research accounts, personalise outreach and support day-to-day workflows.',
     items: [{ label: 'AI agent building', icon: 'workflow' }, 'AI-assisted research', 'Personalised outreach', 'Workflow support'],
   },
+  {
+    name: 'Enterprise & Global Acquisition',
+    highlight: 'AI-Driven Engineering & Acquisition',
+    copy: 'I use AI-assisted account research to tailor outreach and work with engineering leads to define each role around delivery milestones. Clients and I agree on SLAs and KPIs up front to guide follow-ups and reviews.',
+    items: [
+      'Multi-stakeholder discovery & qualification',
+      'RFP, MSA, SOW & rate-card alignment',
+      'SLA & KPI governance (time-to-submit, fill ratios, retention)',
+      'Global time-zone coordination & QBR follow-through',
+      'Land-and-expand account strategy',
+    ],
+  },
 ];
 
-// Products Shashank uses. `logo` is a file in public/tools/; `icon` uses a neutral symbol where no licensed logo is used.
-export const tools: { group: string; items: { name: string; note: string; logo?: string; icon?: 'sheet' | 'contact' }[] }[] = [
+// Products and operational workflows. `logo` is a file in public/tools/; `icon` uses a neutral symbol where no licensed logo is used.
+export const tools: { group: string; items: { name: string; note: string; logo?: string; icon?: 'sheet' | 'contact' | 'radar' | 'workflow' }[] }[] = [
   {
     group: 'Prospecting & networking',
     items: [
@@ -99,6 +139,13 @@ export const tools: { group: string; items: { name: string; note: string; logo?:
       { name: 'Microsoft Excel', note: 'Pipeline trackers and reporting', logo: 'excel.svg' },
       { name: 'Slack', note: 'Team and vendor coordination', logo: 'slack.svg' },
       { name: 'CRM systems', note: 'Pipeline tracking and follow-ups', icon: 'contact' },
+    ],
+  },
+  {
+    group: 'Enterprise & GTM Operations',
+    items: [
+      { name: 'Account & Signal Intelligence', note: 'LinkedIn Sales Navigator, hiring-signal tracking and market research workflows', icon: 'radar' },
+      { name: 'Delivery & Pipeline Ops', note: 'ATS, CRM and VMS coordination with structured Excel and SQL KPI trackers', icon: 'workflow' },
     ],
   },
 ];
