@@ -153,10 +153,33 @@ try {
     assert.match(await link.textContent(), /opens in a new tab/);
     assert(await link.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), job.company+' logo loads');
   }
-  // Expertise uses the new illustration family, one image per capability.
-  const art = await page.locator('.capabilities img').evaluateAll(imgs => imgs.map(i => [i.currentSrc, i.naturalWidth]));
-  assert.equal(art.length, capabilities.length);
-  capabilities.forEach((item, i) => { assert(art[i][0].includes('/images/expertise/'+item.image), art[i][0]); assert(art[i][1] > 0); });
+  const expertise = page.locator('#expertise');
+  const previews = expertise.locator('.stage');
+  const motionToggle = expertise.getByRole('button', { includeHidden: true });
+  assert.equal(await previews.count(),5);
+  assert.deepEqual(await expertise.locator('article h3').allTextContents(), capabilities.map(c => c.name));
+  assert.deepEqual(await expertise.locator('.tagline').allTextContents(), capabilities.map(c => c.tagline));
+  assert.deepEqual(await expertise.locator('.detail p:last-child').allTextContents(), capabilities.map(c => c.copy));
+  assert.equal(await previews.locator('a,button,input,[tabindex]').count(),0);
+  assert(await motionToggle.isHidden());
+  assert(await expertise.evaluate(el => el.getAnimations({subtree:true}).length === 0));
+  await page.setViewportSize({width:1440,height:1500});
+  await expertise.evaluate(el => el.scrollIntoView());
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(() => document.querySelectorAll('#expertise .visible').length === 5);
+  await motionToggle.waitFor({state:'visible'});
+  const playing = () => previews.evaluateAll(els => els.map(el =>
+    el.getAnimations({subtree:true}).some(a => a instanceof CSSAnimation && a.playState === 'running')));
+  assert.deepEqual(await playing(), [true,true,true,true,true]);
+  await motionToggle.focus();
+  await page.keyboard.press('Space');
+  assert.deepEqual(await playing(), [false,false,false,false,false]);
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await playing(), [true,true,true,true,true]);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await motionToggle.waitFor({state:'hidden'});
+  assert.deepEqual(await playing(), [false,false,false,false,false]);
+  await page.evaluate(() => window.scrollTo(0,0));
   const markets = page.locator('#enterprise');
   assert.equal(await markets.locator('h2').textContent(), 'Enterprise clients & global IT acquisition');
   assert.equal(await markets.locator('.enterprise-lead').textContent(), enterprise.lead);
@@ -183,6 +206,10 @@ try {
       const name = box('h1'), image = box('.portrait img'), button=box('.actions .secondary');
       return {
         fits: document.documentElement.scrollWidth<=innerWidth,
+        expertiseFits:[...document.querySelectorAll('#expertise article')].every(a =>
+          a.scrollWidth <= a.clientWidth + 1 && a.offsetHeight > a.querySelector('.stage').offsetHeight),
+        expertiseColumns: new Set(Array.from(document.querySelectorAll('#expertise article'), el => el.offsetTop)).size ===
+          (innerWidth <= 720 ? 5 : innerWidth <= 1060 ? 3 : 2),
         nameFits:name.right<=innerWidth,
         headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
         noOverlap: name.bottom<box('.portrait').top,

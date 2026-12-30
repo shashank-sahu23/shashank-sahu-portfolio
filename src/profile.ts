@@ -27,27 +27,39 @@ export const clients = [
   { name: 'Collabera', url: 'https://www.collabera.com/', asset: 'collabera.png', width: 164 },
 ];
 
-// Expertise cards use coordinated 400 and 720 px WebP illustrations.
+// Each preview key selects a decorative UI illustration in FeaturePreview.astro.
 export const capabilities = [
   {
-    name: 'Team leadership',
+    name: 'Team Leadership',
     tagline: 'Aligning people, priorities and follow-through.',
     copy: 'I lead Ancilar’s business development team and own vendor management. I set priorities with the team and make sure each client request has a clear next step.',
-    image: 'expertise-team-leadership',
+    preview: 'leadership',
   },
   {
-    name: 'Client relationships',
+    name: 'Client Relationships',
     tagline: 'Building relationships through clarity and consistency.',
     copy: 'I manage multiple client accounts. I work with technology leaders and delivery teams to agree on scope and keep everyone informed as the proposal takes shape.',
-    image: 'expertise-client-relationships',
+    preview: 'relationships',
   },
   {
-    name: 'Staff augmentation',
+    name: 'Staff Augmentation',
     tagline: 'Connecting business requirements with the right talent.',
     copy: 'I help clients choose between adding an engineer to an existing team and bringing in a dedicated team for AI-driven development. I coordinate staffing and support hiring when needed.',
-    image: 'expertise-staff-augmentation',
+    preview: 'staffing',
   },
-];
+  {
+    name: 'Pipeline & Proposal Velocity',
+    tagline: 'From hiring need to vetted shortlist.',
+    copy: 'I work across time zones with founders and CTOs to define the role, technical requirements and start date. I turn those details into a vendor brief and a proposal the client can review.',
+    preview: 'proposal',
+  },
+  {
+    name: 'Ecosystem & Delivery Network',
+    tagline: 'Multi-channel sourcing & governance.',
+    copy: 'I coordinate vendors, check rate cards against MSAs and record decisions so each follow-up starts where the last conversation ended.',
+    preview: 'network',
+  },
+] as const;
 
 export const enterprise = {
   lead: 'I work with global businesses, startups, IT companies, and enterprises to help them scale their technology capabilities through AI-driven solutions, software engineering, and flexible development engagement models. I collaborate with founders, CTOs, technology leaders, and decision-makers to understand business challenges and deliver the right AI and engineering capabilities.',

@@ -1,0 +1,325 @@
+---
+import Users from '@lucide/astro/icons/users-round';
+import Check from '@lucide/astro/icons/check';
+import List from '@lucide/astro/icons/list-checks';
+import Sync from '@lucide/astro/icons/refresh-cw';
+import Video from '@lucide/astro/icons/video';
+import Calendar from '@lucide/astro/icons/calendar-days';
+import Pointer from '@lucide/astro/icons/mouse-pointer-2';
+import Layers from '@lucide/astro/icons/layers';
+import Briefcase from '@lucide/astro/icons/briefcase-business';
+import Wand from '@lucide/astro/icons/wand-sparkles';
+import Folder from '@lucide/astro/icons/folder-open';
+import Contact from '@lucide/astro/icons/contact-round';
+import Chart from '@lucide/astro/icons/chart-no-axes-column';
+import Database from '@lucide/astro/icons/database';
+import Network from '@lucide/astro/icons/waypoints';
+import type { capabilities } from '../profile';
+
+interface Props { kind: typeof capabilities[number]['preview'] }
+const { kind } = Astro.props;
+const avatars = [
+  ['#f8d5a7','#aa6448','#2f1e25','#3668bf'],
+  ['#e1dcff','#f5c29e','#904626','#593da5'],
+  ['#c0e9dc','#7c4534','#242431','#176253'],
+  ['#ffcfc2','#f2af85','#342b38','#a03f32'],
+];
+const nodes = [
+  {label:'VMS', icon:Database, color:'#7752da'},
+  {label:'ATS', icon:Briefcase, color:'#1971dc'},
+  {label:'CRM', icon:Contact, color:'#108969'},
+  {label:'SQL KPIs', icon:Chart, color:'#e45323'},
+  {label:'Vendor pods', icon:Users, color:'#be4285'},
+];
+---
+<!-- Illustrations only. No simulated controls are in the tab order. -->
+<div class:list={['stage',kind]} aria-hidden="true">
+  <div class="scene">
+    {kind === 'leadership' && (
+      <div class="team">
+        <div class="team-stack paper">
+          <span class="stamp"><Users/></span> Ancilar BD Team <span class="tick"><Check/></span>
+        </div>
+        <div class="align orange">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0"/></svg>
+          Active Alignment
+        </div>
+        <div class="task sync paper"><span class="stamp"><Sync/></span>Vendor SLA Sync</div>
+        <div class="task queue paper"><span class="stamp"><List/></span>Priority Queue</div>
+      </div>
+    )}
+
+    {kind === 'relationships' && (
+      <div class="clients-ui">
+        <div class="call paper"><Video/>Scope &amp; Discovery Call</div>
+        <div class="pointer"><Pointer/>Client</div>
+        <div class="meeting paper">
+          <span class="status"><i></i>Live</span>
+          <strong>Stakeholder sync</strong>
+          <div class="attendees">
+            {avatars.map(([bg,skin,hair,shirt],i) =>
+              <svg viewBox="0 0 40 40">
+                <rect width="40" height="40" fill={bg}/>
+                {i%2===1 && <rect x="7" y="4" width="26" height="31" rx="12" fill={hair}/>}
+                <path d="M2 42Q4 29 20 29T38 42" fill={shirt}/>
+                <rect x="16" y="21" width="8" height="11" rx="4" fill={skin}/>
+                <ellipse cx="20" cy="17" rx="10" ry="12" fill={skin}/>
+                <path d={i%2===0?'M10 18Q3 3 20 3Q34 2 30 18L26 11Q17 15 12 12Z':'M9 19Q7 3 19 3T31 19L27 14L21 9Q19 14 11 16Z'} fill={hair}/>
+                <path d="M16 18v1m8-1v1" stroke="#2a1d23" stroke-width="1.7" stroke-linecap="round"/>
+                <path d="M17 23q3 3 6 0" stroke="#703c35" stroke-linecap="round" fill="none"/>
+                {i===2 && <path d="M10 19q10 15 20 0q-1 11-10 11T10 19" fill={hair}/>}
+              </svg>
+            )}
+            <div class="voice">{[7,13,20,10,17,8,14,6].map((n,i) => <i style={`height:${n/16}em;--i:${i}`}/>)}</div>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {kind === 'staffing' && (
+      <div class="cadence paper">
+        <div class="cadence-title"><Calendar/>Hiring cadence <span class="toggle"></span></div>
+        <div class="models">C2C <b>/</b> C2H <b>/</b> Dedicated Pods</div>
+        <div class="week">{['M','T','W','T','F','S','S'].map((day,i) => <span style={`--i:${i}`}>{day}</span>)}</div>
+        <div class="ready"><span class="tick"><Check/></span> Sync Ready <span class="meter"></span></div>
+      </div>
+    )}
+
+    {kind === 'proposal' && (
+      <div class="board paper">
+        <div class="board-title"><span class="stamp"><Layers/></span>Proposal pipeline
+          <span class="view"><i/><i/><i/></span>
+        </div>
+        <div class="lanes">
+          {['Discovery','Vendor Brief','Shortlist','SLA Review'].map((label,i) => (
+            <div class="lane" style={`--i:${i}`}><span>{label}</span><i/><i/></div>
+          ))}
+        </div>
+        <div class="generate paper"><Folder/><span>Vendor brief</span><span class="orange"><Wand/> Generate Proposal</span></div>
+      </div>
+    )}
+
+    {kind === 'network' && (
+      <div class="orbit">
+        <span class="core orange"><Network/></span>
+        <div class="rotor">
+          {nodes.map(({label,icon:Icon,color},i) => (
+            <div class="spoke" style={`--angle:${i * 72}deg;color:${color}`}>
+              <div class="badge paper"><Icon/><span>{label}</span></div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+  </div>
+</div>
+
+<style>
+  .stage {
+    --green:#119269;
+    --blue:#2068db;
+    --paper-shadow:0 2px 3px #34323608,0 12px 24px -10px #43394130;
+    position:relative;isolation:isolate;overflow:hidden;container-type:inline-size;
+    height:clamp(258px,19vw,280px);border-radius:24px 24px 0 0;
+    display:grid;place-items:center;
+    background:linear-gradient(180deg,var(--tint),var(--fade) 61%,white);
+    color:#1d232b;user-select:none
+  }
+  .leadership{--tint:#ffe4d9;--fade:#fff2ec}
+  .relationships{--tint:#dfeeff;--fade:#edf4ff}
+  .staffing{--tint:#dcf4e9;--fade:#ecf9f2}
+  .proposal{--tint:#dfeaff;--fade:#f2f6ff}
+  .network{--tint:#f1e6ff;--fade:#fff1ed}
+  .network::before,.proposal::before{
+    content:"";position:absolute;inset:0;z-index:-1;
+    background:linear-gradient(#fff8 1px,transparent 1px) center/38px 38px,
+      linear-gradient(90deg,#fff8 1px,transparent 1px) center/38px 38px;
+    mask-image:radial-gradient(ellipse at center,#000 25%,transparent 75%)
+  }
+  .scene {
+    display:grid;place-items:center;position:relative;
+    font:600 clamp(13px,4.45cqw,17px)/1.3 var(--ui);letter-spacing:-.025em;
+    width:100%;height:100%;white-space:nowrap;
+    transform:perspective(800px) var(--view, rotateY(0deg));transition:transform .45s var(--smooth)
+  }
+  .scene :global(svg){width:1.3em;height:1.3em;flex:none}
+  .scene :global(svg.lucide){stroke-width:2.1}
+  .paper{background:white;border:1px solid #ffffffcc;box-shadow:var(--paper-shadow)}
+  .orange {
+    display:flex;align-items:center;justify-content:center;gap:.6em;border-radius:9em;
+    background:linear-gradient(170deg,#ff8155,#f64b18 84%);color:white;
+    text-shadow:0 1px 2px #94290755;box-shadow:inset 0 1px 2px #ffcaac,0 0 0 3px #ffb89d59,0 9px 17px -6px #ed592b63
+  }
+  .stamp,.tick{display:grid;place-items:center;color:white}
+  .stamp{width:1.76em;height:1.76em;border-radius:.48em;background:linear-gradient(155deg,#ff9571,var(--accent) 84%)}
+  .stamp :global(svg){width:1.12em;height:1.12em}
+  .tick{width:1.3em;height:1.3em;background:#d8f6e9;border-radius:50%;color:#087c52}
+  .tick :global(svg.lucide){width:.9em;height:.9em;stroke-width:3}
+
+  /* Layered team queue */
+  .team{position:relative;width:20.6em;height:12.5em;display:grid;justify-items:center}
+  .team::before {
+    content:"";position:absolute;inset:24% 5% 9%;z-index:-1;opacity:.6;
+    background:linear-gradient(#ff975e6e,#ffbea317);clip-path:polygon(36% 0,64% 0,100% 100%,0 100%)
+  }
+  .team-stack,.task{display:flex;align-items:center;gap:.65em;border-radius:.82em}
+  .team-stack{
+    position:absolute;top:.1em;width:16em;font-size:.86em;padding:.59em .74em;
+    box-shadow:0 .62em 0 -.2em #ffffffbf,0 1.16em 0 -.4em #ffffff8f,0 1.4em 1.8em -.3em #bc58321a
+  }
+  .team-stack .tick{margin-left:auto}
+  .align{position:absolute;top:4.8em;font-size:.98em;padding:.83em 1.5em;overflow:hidden}
+  .align::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#fff6,transparent 65%);translate:-110%}
+  .align svg{width:1.1em;height:1.1em}
+  .task{font-size:.72em;position:absolute;bottom:1em;padding:.6em .8em .6em .6em;gap:.52em}
+  .sync{left:.6em;rotate:-8deg}
+  .queue{right:.8em;rotate:7deg;bottom:.12em}
+  .sync .stamp{background:linear-gradient(145deg,#76afff,#2177fa)}
+  .queue .stamp{background:linear-gradient(145deg,#37cc9a,#099b66)}
+
+  /* Client conversation */
+  .clients-ui{position:relative;width:15.7em}
+  .call,.meeting{border-radius:1em}
+  .call{display:flex;gap:.58em;align-items:center;font-size:.855em;padding:1em 1.1em;color:#115bbc}
+  .pointer {
+    position:absolute;z-index:1;right:-2.15em;top:2.94em;
+    font-size:.72em;color:white;background:var(--blue);padding:.45em 1em;border-radius:3em;
+    box-shadow:0 4px 10px #2756aa33;border:1.5px solid #fff
+  }
+  .pointer :global(svg.lucide){position:absolute;left:-1.65em;top:-1.55em;width:2.35em;height:2.35em;fill:var(--blue);stroke:white;stroke-width:1.4;filter:drop-shadow(0 3px 3px #2c5a9640)}
+  .meeting{
+    margin-top:1.33em;display:grid;gap:.6em;padding:1em 1.12em;
+    background:linear-gradient(110deg,#ffffffec,#fafdff);outline:.34em solid #c0d4ed44;
+    box-shadow:0 1.1em 1.9em -.8em #43699240
+  }
+  .status{display:flex;align-items:center;gap:.63em;color:#28654e;font-size:.72em}
+  .status i{width:.6em;height:.6em;border-radius:50%;background:#0ba86d;box-shadow:0 0 0 3px #13a5711c}
+  .meeting strong{font-weight:700;letter-spacing:-.035em;font-size:1.06em}
+  .attendees,.voice{display:flex;align-items:center}
+  .attendees svg{width:1.77em;height:1.77em;border:2px solid white;border-radius:50%;box-shadow:0 1px 3px #25263318}
+  .attendees svg+svg{margin-left:-.43em}
+  .voice{margin-left:auto;gap:.16em}
+  .voice i{width:.16em;border-radius:1em;background:#397ce6}
+
+  /* Engagement cadence */
+  .cadence{position:relative;width:16.2em;border-radius:1.12em;padding:1.18em;box-shadow:0 4px 0 #bfd4cc42,0 18px 28px -11px #316b5536}
+  .cadence::before,.cadence::after{
+    content:"";position:absolute;inset:-.55em .3em 1em;rotate:5deg;background:#ffffffa6;z-index:-1;border-radius:inherit
+  }
+  .cadence::after{rotate:11deg;inset:-.95em .9em 1em;background:#ffffff6e}
+  .cadence-title,.ready,.models,.week{display:flex;align-items:center}
+  .cadence-title{font-size:.89em;gap:.55em;font-weight:700}
+  .cadence-title :global(svg){color:var(--green)}
+  .toggle{margin-left:auto;background:#129869;border-radius:3em;padding:.2em;width:2.3em}
+  .toggle::before{content:"";display:block;margin-left:auto;width:.95em;height:.95em;border-radius:50%;background:white}
+  .models{justify-content:space-between;font-size:.745em;padding:.72em .85em;background:#f1f7f4;color:#2a4a40;border-radius:.7em;margin:1.25em 0}
+  .models b{color:#819d91;font-weight:400}
+  .week{justify-content:space-between}
+  .week span{display:grid;place-items:center;width:2.13em;height:2.13em;font-size:.69em;border-radius:50%;color:#4a505a;background:#f5f6f8}
+  .week span:nth-child(-n+4){color:#095a44;background:#d5f6e8}
+  .week span:first-child{background:#087c58;color:#fff}
+  .ready{gap:.58em;margin-top:1.18em;font-size:.74em;color:#116047}
+  .meter{width:5.2em;margin-left:auto;height:.4em;overflow:hidden;border-radius:1em;background:#e2f4ed}
+  .meter::before{content:"";display:block;height:100%;width:70%;background:#22b782;border-radius:inherit}
+
+  /* Proposal board */
+  .proposal .scene{font-size:clamp(13px,2.7cqw,17px)}
+  .board{
+    position:relative;width:87%;padding:1.05em 1.1em 2.55em;border-radius:1.2em;margin-bottom:1em;
+    background:linear-gradient(#fff 50%,#fff9);box-shadow:0 10px 32px -14px #4f76b24d
+  }
+  .board-title,.view,.generate,.lane span{display:flex;align-items:center}
+  .board-title{gap:.62em;font-size:.95em;font-weight:700}
+  .view{gap:.22em;margin-left:auto;padding:.36em .53em;border:1px solid #e2e6ec;border-radius:.55em}
+  .view i{background:#637085;width:.22em;height:.78em;border-radius:9px}
+  .lanes{display:grid;grid-template-columns:repeat(4,1fr);gap:.45em;margin-top:1em}
+  .lane{padding:.68em .58em 1em;background:#f6f8fc;border-radius:.7em;border:1px solid #e8ecf2}
+  .lane span{gap:.46em;font-size:.72em;color:#404958}
+  .lane span::before{content:"";border-radius:50%;width:.62em;height:.62em;background:#f88654}
+  .lane:nth-child(2) span::before{background:#4789f0}
+  .lane:nth-child(3) span::before{background:#9461dd}
+  .lane:nth-child(4) span::before{background:#12ad78}
+  .lane i{display:block;width:87%;height:.33em;background:#e3e8f1;margin-top:.77em;border-radius:9px}
+  .lane i+i{width:54%;margin-top:.33em}
+  .generate{
+    position:absolute;gap:.55em;bottom:-1.18em;left:50%;translate:-50%;
+    width:min(27em,90%);font-size:.82em;padding:.53em .53em .53em 1.1em;
+    border-radius:5em;outline:.3em solid #ffffff80;box-shadow:0 9px 22px -5px #32486d3d
+  }
+  .generate :global(.lucide-folder-open){color:var(--blue)}
+  .generate .orange{margin-left:auto;padding:.81em 1.2em;font-weight:700}
+  @container (max-width:495px) {
+    .board{width:92%;font-size:clamp(11.8px,4cqw,14px);padding:1em 1em 2.7em}
+    .lanes{grid-template-columns:repeat(2,1fr)}
+    .lane{padding:.7em}
+    .lane span{font-size:.85em}
+    .lane i{margin-top:.45em}
+    .lane i+i{display:none}
+    .generate{width:auto;padding:.45em;font-size:1em}
+    .generate>span:first-of-type,.generate :global(.lucide-folder-open){display:none}
+  }
+
+  /* Counter-rotation keeps each label upright as the ring turns. */
+  .network .scene{font-size:clamp(14px,1.01vw,15px)}
+  .orbit{position:relative;display:grid;place-items:center;width:13.45em;aspect-ratio:1;border-radius:50%;border:1px solid #d4bde1}
+  .orbit::before,.orbit::after{content:"";position:absolute;inset:1.45em;border:1px dashed #d9c5e1;border-radius:50%}
+  .orbit::after{inset:-1.6em;border:1px solid #ecdfe7}
+  .core{z-index:1;width:3.65em;height:3.65em;border-radius:1.15em}
+  .core :global(svg){width:2.32em;height:2.32em}
+  .rotor{position:absolute;inset:0;z-index:2}
+  .spoke{position:absolute;inset:0;display:grid;place-items:center;transform:rotate(var(--angle)) translateY(-50%) rotate(calc(-1 * var(--angle)))}
+  .badge{
+    display:grid;justify-items:center;gap:.25em;min-width:3.95em;padding:.53em .58em;border-radius:1.05em;
+    box-shadow:0 2px 2px #42294a0a,0 9px 18px -8px #60446d36
+  }
+  .badge span{font-size:.74em;letter-spacing:-.02em;color:#303043;font-weight:700}
+  .badge :global(svg){width:1.35em;height:1.35em}
+  @container(max-width:310px) {
+    .task{font-size:.78em}
+    .team{width:20.1em}
+    .sync{left:.4em}
+    .queue{right:.5em}
+    .clients-ui{width:16.8em}
+    .pointer{right:-1.6em}
+    .cadence{width:17.7em}
+    .models,.ready{font-size:.83em}
+  }
+  @media(max-width:720px) {
+    .stage{height:clamp(225px,68vw,266px);border-radius:20px 20px 0 0}
+    .network{min-height:256px}
+    .network .scene{font-size:clamp(13.3px,4.08cqw,14px)}
+  }
+  @media(max-width:1060px) and (min-width:721px) {
+    .network{height:280px}
+    .network .scene{font-size:15px}
+  }
+
+  @media(prefers-reduced-motion:no-preference){
+    .scene *,.scene *::before,.scene *::after{animation-play-state:var(--running)!important}
+    .team-stack,.task,.call,.cadence,.generate{animation:float 4.8s ease-in-out infinite}
+    .call,.queue,.generate{animation-delay:-1.9s}
+    .sync{animation-delay:-.7s}
+    .align::after{animation:shimmer 4.2s ease-in-out infinite}
+    .pointer{animation:point 5.5s ease-in-out infinite}
+    .status i{animation:pulse 2.25s ease-out infinite}
+    .voice i{animation:speak 1.35s ease-in-out calc(-.22s * var(--i)) infinite}
+    .week span:nth-child(-n+4){animation:day 4.8s steps(1) calc(var(--i) * 1.2s) infinite}
+    .week span:first-child{background:#d5f6e8;color:#095a44}
+    .meter::before{animation:sync 3.5s ease-in-out infinite}
+    .lane{animation:highlight 8s ease-in-out calc(var(--i) * 2s) infinite}
+    .rotor{animation:orbit 58s linear infinite}
+    .badge{animation:orbit 58s linear infinite reverse}
+    .align,.pointer,.toggle,.generate .orange,.core,.badge{transition:scale .4s var(--smooth)}
+    .align,.pointer,.toggle,.generate .orange,.core{scale:calc(1 + var(--lift,0) * .06)}
+    .badge{scale:calc(1 + var(--lift,0) * .035)}
+    @keyframes float{0%,100%{transform:translateY(2px)}50%{transform:translateY(-3px)}}
+    @keyframes shimmer{0%,55%{translate:-110%}88%,100%{translate:110%}}
+    @keyframes point{0%,100%{translate:0 0}35%{translate:-.7em -.3em}70%{translate:-.18em .4em}}
+    @keyframes pulse{0%{box-shadow:0 0 0 1px #13a57166}70%,100%{box-shadow:0 0 0 6px #13a57100}}
+    @keyframes speak{50%{transform:scaleY(.38)}}
+    @keyframes day{0%{background:#087c58;color:white;transform:translateY(-2px)}25%,100%{background:#d5f6e8;color:#095a44;transform:none}}
+    @keyframes sync{0%,100%{transform:translateX(-30%)}50%{transform:translateX(45%)}}
+    @keyframes highlight{3%,23%{background:#e5efff;border-color:#91b7ed;transform:translateY(-2px)}26%,100%{transform:none}}
+    @keyframes orbit{to{transform:rotate(1turn)}}
+  }
+</style>
