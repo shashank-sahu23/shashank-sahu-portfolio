@@ -12,8 +12,10 @@ import Maximize2 from '@lucide/astro/icons/maximize-2';
 import Database from '@lucide/astro/icons/database';
 import Sheet from '@lucide/astro/icons/sheet';
 import Workflow from '@lucide/astro/icons/workflow';
+import Radar from '@lucide/astro/icons/radar';
 import Contact from '@lucide/astro/icons/contact';
 import ContactLinks from '../components/ContactLinks.astro';
+import Enterprise from '../components/Enterprise.astro';
 import Base from '../layouts/Base.astro';
 import Portrait from '../components/Portrait.astro';
 import LinkedIn from '../components/LinkedIn.astro';
@@ -32,7 +34,7 @@ const person = {
   sameAs: [profile.linkedin], worksFor: { '@type': 'Organization', name: experience[0].company },
   address: { '@type': 'PostalAddress', addressLocality: profile.city, addressRegion: profile.region, addressCountry: 'IN' },
 };
-const icons = { database: Database, sheet: Sheet, workflow: Workflow, contact: Contact };
+const icons = { database: Database, sheet: Sheet, workflow: Workflow, contact: Contact, radar: Radar };
 const award = recognition.photos[0];
 const awardName = recognition.title.replace(/ Award$/, '');
 ---
@@ -88,6 +90,8 @@ const awardName = recognition.title.replace(/ Award$/, '');
     </div>
   </section>
 
+  <Enterprise/>
+
   <section id="skills" class="skills section-pad" aria-labelledby="skills-heading">
     <div class="wrap">
       <div class="skills-head">
@@ -98,10 +102,10 @@ const awardName = recognition.title.replace(/ Award$/, '');
         <p class="skills-intro">I track what each client needs, who’s handling the request and when I owe them an update. These are the skills and tools I use along the way.</p>
       </div>
       <div class="skill-groups">
-        {skills.map((group, i) => <article class="skill-group">
+        {skills.map((group, i) => <article class:list={["skill-group", {"skill-wide": group.highlight}]}>
           <p class="skill-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</p>
           <h3>{group.name}</h3>
-          <p>{group.copy}</p>
+          <p>{group.highlight && <strong>{group.highlight}</strong>} {group.copy}</p>
           <ul class="skill-list">
             {group.items.map(item => {
               if (typeof item === 'string') return <li>{item}</li>;

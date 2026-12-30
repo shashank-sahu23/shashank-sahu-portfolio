@@ -272,6 +272,7 @@ footer a{margin-left:auto;min-height:40px}
   .interactive nav{position:absolute;top:100%;inset-inline:0;display:none;padding:8px 5.5% 24px;background:#fff;box-shadow:0 20px 24px #43587813}
   .expanded nav{display:flex;align-items:flex-start;flex-direction:column;gap:2px;animation:appear .2s ease-out}
   .expanded nav a{font-size:19px;width:100%}
+  .expanded nav{max-height:calc(100dvh - var(--nav));overflow:auto;overscroll-behavior:contain}
   .expanded nav a::after{display:none}
   .button{font-size:14px}
   .actions .button{font-size:13px;padding-inline:14px;gap:8px}
@@ -443,12 +444,27 @@ html.viewer-open{overflow:hidden}
 .skill-list li{display:inline-flex;align-items:center;gap:7px;font-size:14px;line-height:1.3;letter-spacing:-.005em;padding:8px 13px;border-radius:99px;color:var(--ink);background:#f3f0e8;border:1px solid #e9e3d6}
 .skill-list li.featured{font-weight:620;color:#16376c;background:#edf3fc;border-color:#cddbf1}
 .skill-list li svg{color:var(--blue)}
+.skill-wide{
+  --accent:#9abaad;grid-column:1/-1;display:grid;grid-template-columns:43% 1fr;
+  column-gap:6%;align-content:center;background:linear-gradient(110deg,#fffefa,#f1f7f3)
+}
+.skill-wide h3{margin-bottom:16px}
+.skill-wide>p:not(.skill-index){margin:0}
+.skill-wide strong{display:block;font-size:.96em;font-weight:620;color:var(--sage-ink);margin-bottom:5px}
+.skill-wide ul{grid-area:1/2/4/3;align-self:center;display:grid;gap:0;border-top:1px solid #d7e2dd}
+.skill-wide .skill-list li{position:relative;padding:11px 0 11px 21px;border:0;border-bottom:1px solid #d7e2dd;border-radius:0;
+  background:transparent;line-height:1.45;font-size:clamp(14px,1.05vw,16px)}
+.skill-wide li::before{content:"";position:absolute;left:0;top:1.35em;height:1px;width:10px;background:#72947e}
+@media(max-width:840px){
+  .skill-wide{display:block}
+  .skill-wide ul{margin-top:20px}
+}
 .tools{scroll-margin-top:24px;margin-top:clamp(48px,5vw,84px)}
 .tools-title{font-size:clamp(30px,2.6vw,42px);padding-bottom:clamp(18px,1.8vw,26px);border-bottom:1px solid #e2dccf}
 .tool-group{display:grid;grid-template-columns:22% 1fr;gap:24px;padding:clamp(20px,2vw,28px) 0;border-bottom:1px solid #e2dccf}
 .tool-group h4{padding-top:16px;color:#5b4a28}
 .tool-group ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
-.tool-group:first-child ul{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tool-group:has(li:nth-child(2):last-child) ul{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tool{display:flex;align-items:center;gap:14px;padding:11px 14px 11px 11px;border-radius:16px;background:var(--pearl);border:1px solid var(--card-line)}
 .tool-mark{flex-shrink:0;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:#fff;border:1px solid #e3e7ec;box-shadow:0 8px 16px -12px #1e2f4a55}
 .tool-mark img{width:26px;height:26px;object-fit:contain}
@@ -597,7 +613,7 @@ dialog.viewer::backdrop{background:#eef2f7e8;backdrop-filter:blur(16px)}
   .skill-group::before{left:22px}
   .skill-list li{font-size:13.5px;padding:7px 12px}
   .tools-title{font-size:30px}
-  .tool-group ul,.tool-group:first-child ul{grid-template-columns:100%;gap:10px}
+  .tool-group ul,.tool-group:has(li:nth-child(2):last-child) ul{grid-template-columns:100%;gap:10px}
   .employer{gap:12px}
   .employer-logo{width:44px;height:44px;border-radius:12px}
   .employer-logo img{width:27px;height:27px}
