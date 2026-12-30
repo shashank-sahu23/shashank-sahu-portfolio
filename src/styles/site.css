@@ -410,6 +410,8 @@ html.viewer-open{overflow:hidden}
 .gallery-head>p{max-width:520px}
 .photo-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(38px,4vw,60px) clamp(20px,2.2vw,32px);list-style:none;padding:0;margin:0}
 .photo-card{grid-column:span 4}
+.photo-card:target{scroll-margin-top:20px}
+.photo-card:target .photo-open:not(:focus-visible){outline:3px solid #137c40;outline-offset:5px}
 .photo-card.wide{grid-column:span 7}
 .photo-card.tall{grid-column:span 5}
 .photo-card.wide .photo-open,.photo-card.tall .photo-open{height:clamp(320px,34vw,520px)}

@@ -189,11 +189,11 @@ const awardName = recognition.title.replace(/ Award$/, '');
 
   <Stories />
 
-  <section id="contact" class="contact">
+  <section id="contact" class="contact" tabindex="-1" aria-labelledby="contact-title">
     <div class="section-pad wrap split">
       <div>
         <p class="eyebrow">Contact</p>
-        <h2>Let’s <em>talk</em></h2>
+        <h2 id="contact-title">Let’s <em>talk</em></h2>
         <p>Looking for engineering talent, exploring a partnership or hiring for a role? I’d be glad to hear from you.</p>
         <a class="button primary" href={links.meeting} target={profile.bookingUrl ? '_blank' : undefined} rel="noopener noreferrer">
           <CalendarDays size={18}/>{links.meetingLabel}
