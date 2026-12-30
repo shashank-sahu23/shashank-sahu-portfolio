@@ -17,6 +17,7 @@ import Enterprise from '../components/Enterprise.astro';
 import Base from '../layouts/Base.astro';
 import Portrait from '../components/Portrait.astro';
 import LinkedIn from '../components/LinkedIn.astro';
+import Expertise from '../components/Expertise.astro';
 import Stories from '../components/Stories.astro';
 import Laurel from '../components/Laurel.astro';
 import PhotoThumbnail from '../components/PhotoThumbnail.astro';
@@ -67,21 +68,7 @@ const awardName = recognition.title.replace(/ Award$/, '');
     </div>
   </section>
 
-  <section class="wrap expertise section-pad" id="expertise">
-    <p class="eyebrow">Expertise</p>
-    <h2>What I <em>lead</em></h2>
-    <div class="capabilities">
-      {capabilities.map(item => <article>
-        <div class="still-life">
-          <img src={`/images/expertise/${item.image}-720.webp`} srcset={`/images/expertise/${item.image}-400.webp 400w, /images/expertise/${item.image}-720.webp 720w`} sizes="(max-width: 720px) 88vw, 30vw"
-            loading="lazy" decoding="async" width="720" height="720" alt="" />
-        </div>
-        <h3>{item.name}</h3>
-        <p class="tagline">{item.tagline}</p>
-        <p>{item.copy}</p>
-      </article>)}
-    </div>
-  </section>
+  <Expertise items={capabilities} />
 
   <Enterprise/>
 
