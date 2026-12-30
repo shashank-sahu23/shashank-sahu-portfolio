@@ -114,8 +114,11 @@ try {
     // The viewer's image has no source until a photo is opened.
     await Promise.all([...document.images].filter(img => img.getAttribute('src')).map(img => {img.loading = 'eager';return img.decode()}));
   });
-  assert.equal(await page.locator('h1').innerText(), profile.name);
-  assert.equal(await page.locator('.role').innerText(), profile.role);
+  assert.equal(await page.locator('h1').textContent(), 'Scaling Global Tech Teams With AI & Engineering Talent');
+  assert.equal(await page.locator('.portrait img').getAttribute('alt'), profile.name + ', ' + profile.role);
+  assert.equal(await page.locator('.hero .primary').getAttribute('href'), links.business);
+  assert.equal(await page.locator('.hero .secondary').getAttribute('href'), '#experience');
+  assert.equal(await page.locator('.hero-card').count(), 3);
   await checkContact(page);
   await checkMarquee(page);
   for (const client of clients) {
@@ -182,8 +185,14 @@ try {
         fits: document.documentElement.scrollWidth<=innerWidth,
         nameFits:name.right<=innerWidth,
         headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
-        noOverlap: name.bottom<image.top || name.right<image.x + .49*image.width,
-        buttonsClear:button.bottom<image.top || button.right<image.x+.34*image.width,
+        noOverlap: name.bottom<box('.portrait').top,
+        buttonsClear:button.bottom<image.top,
+        cardsClear:[...document.querySelectorAll('.hero-card')].every(card=>{
+          const rect = card.getBoundingClientRect();
+          if(innerWidth <= 720) return rect.width === 0;
+          const faceLeft = image.x + .49*image.width, faceRight = image.x + .70*image.width;
+          return rect.width>0 && rect.left>=0 && rect.right<=innerWidth && (rect.right < faceLeft || rect.left > faceRight);
+        }),
         reducedMotion:getComputedStyle(document.documentElement).scrollBehavior==='auto',
       };
     });

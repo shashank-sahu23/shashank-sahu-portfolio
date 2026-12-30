@@ -5,13 +5,14 @@ import X from '@lucide/astro/icons/x';
 import { profile } from '../profile';
 // On the home page the links scroll within the page; on other pages they return to the home page sections.
 const { home = true } = Astro.props;
+const firstName = profile.name.split(' ')[0];
 const base = home ? '' : '/';
 const sections = ['Home', 'About', 'Expertise', 'Enterprise', 'Experience', 'Stories'];
 ---
 <a href="#main" class="skip">Skip to content</a>
 <header class="masthead">
   <div class="wrap nav-bar">
-    <a href={home ? '#home' : '/'} aria-label={profile.name + ' home'} class="brand"><img src="/monogram.svg" width="54" height="44" alt="" /></a>
+    <a href={home ? '#home' : '/'} aria-label={firstName + ' BD — ' + profile.name + ' home'} class="brand">{firstName} <span>BD</span></a>
     <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Open menu">
       <Menu class="open-icon" /><X class="close-icon" />
     </button>
