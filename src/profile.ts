@@ -205,6 +205,7 @@ export type Photo = {
 };
 const personal = 'From Shashank’s personal photos';
 const summit = (name: string, full: number, w: number, h: number) => ({
+  id: name,
   src: `/images/summit-2026/${name}-${full}.webp`, width: full, height: Math.round(h * full / w),
   small: `/images/summit-2026/${name}-400.webp`, smallWidth: 400,
   thumb: `/images/summit-2026/${name}-640.webp`, thumbWidth: 640, thumbHeight: Math.round(h * 640 / w),
@@ -212,7 +213,7 @@ const summit = (name: string, full: number, w: number, h: number) => ({
 
 // Summit gallery, in viewing order. The first photo opens the page. Add photos by exporting WebP files to
 // public/images/summit-2026/ (a 640 px version plus the full size) and adding an entry here.
-export const summitGallery: Photo[] = [
+export const summitGallery: (Photo & { id: string })[] = [
   {
     ...summit('bts-billboard', 960, 960, 1262),
     alt: 'Shashank standing in front of the Bengaluru Tech Summit 2026 billboard, which reads “BIEC | Nov 17–19, 2026”, wearing a delegate badge',
@@ -257,6 +258,24 @@ export const summitGallery: Photo[] = [
     credit: personal, focus: '50% 40%',
   },
 ];
+
+// Preview photo choices. Change the WebP paths in summitGallery above, or swap the
+// photo references here. Avatar positions are the centres of the faces in each photo.
+const [, booth, installation, floor, stand, exhibit] = summitGallery;
+export const summitPreview = {
+  cover: installation,
+  inset: stand,
+  attendees: [
+    { photo: booth, x: 72, y: 35, scale: 5 },
+    { photo: floor, x: 65, y: 29, scale: 4.1 },
+    { photo: stand, x: 33, y: 45, scale: 2.9 },
+  ],
+  highlights: [
+    { title: 'Direct Hiring Conversations', photo: floor, position: '50% 19%' },
+    { title: 'AI & Engineering Inspiration', photo: exhibit, position: '50% 5%' },
+    { title: 'Global Partner Network', photo: booth, position: '54% 30%' },
+  ],
+};
 
 export const summitTakeaways = [
   { title: 'Making a connection', copy: 'When I meet someone in person, I have a starting point for my next email. I can pick up a thread from our conversation instead of sending a generic introduction.' },

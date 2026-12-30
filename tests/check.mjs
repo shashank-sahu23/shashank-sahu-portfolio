@@ -255,10 +255,76 @@ try {
     console.log('Interactions, award viewer and automated accessibility audit finished at '+width+' px.');
   }
 
+  const trigger = page.locator('#summit-trigger');
+  const preview = page.locator('#summit-preview');
+  const dismiss = preview.getByRole('button', { name: 'Close summit highlights' });
+  assert.equal(await trigger.getAttribute('href'), event.page, 'gallery remains the no-JS fallback');
+  for (const link of [page.locator('.event-actions .text-link'), preview.locator('.buttons a[target]')]) {
+    assert.equal(await link.getAttribute('href'), event.url);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  }
+  for (const width of [1440,390]) {
+    await page.setViewportSize({width, height:840});
+    await page.goto(origin+'/#stories');
+    await trigger.focus();
+    await trigger.press('Enter');
+    await preview.waitFor();
+    assert.equal(page.url(),origin+'/#stories');
+    assert(await dismiss.evaluate(el=>el===document.activeElement));
+    assert(await page.evaluate(()=>getComputedStyle(document.body).overflow==='hidden'));
+    await page.keyboard.press('Shift+Tab');
+    assert(await preview.locator('.tile').last().evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Tab');
+    assert(await dismiss.evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Escape');
+    await preview.waitFor({state:'hidden'});
+    assert(await trigger.evaluate(el=>el===document.activeElement));
+    assert(await page.evaluate(()=>getComputedStyle(document.body).overflow!=='hidden'));
+    await trigger.click();
+    await page.mouse.click(3,3);
+    await preview.waitFor({state:'hidden'});
+    await trigger.click();
+    await dismiss.click();
+    await preview.waitFor({state:'hidden'});
+    for (const link of await preview.locator('a[href="#contact"]').all()) {
+      await trigger.click();
+      assert.equal(await preview.locator('.sheets').evaluate(el=>el.scrollTop),0);
+      if (await link.evaluate(el=>el.classList.contains('solid'))) {
+        await preview.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
+        await audit(page,'summit preview '+width);
+      } else {
+        await preview.locator('.jump').click();
+        assert(await preview.locator('h3').evaluate(el=>el===document.activeElement));
+      }
+      await link.click();
+      await preview.waitFor({state:'hidden'});
+      await page.waitForURL('**/#contact');
+      assert(await page.locator('#contact').evaluate(el=>el===document.activeElement && el.getBoundingClientRect().top < innerHeight));
+      await page.goto(origin+'/#stories');
+    }
+  }
+  await trigger.click();
+  for(const width of [320,360,390,540,768,791,820,990,991,1024,1280,1440]) {
+    await page.setViewportSize({width,height:800});
+    assert(await preview.evaluate(d=>['.sheets','.headline','.buttons','.tiles'].every(s=>{
+      const el=d.querySelector(s);
+      return el.scrollWidth<=el.clientWidth+1;
+    }) && d.querySelector('.dismiss').getBoundingClientRect().right<=innerWidth), 'preview fits '+width);
+  }
+  for(const tile of await preview.locator('.tile').all()) {
+    const href = await tile.getAttribute('href');
+    await tile.click();
+    await page.waitForURL('**'+href);
+    assert.equal(await page.locator(':target.photo-card').count(),1);
+    await page.goto(origin+'/#stories');
+    await trigger.click();
+  }
+  console.log('Summit preview focus, keyboard, closing, contact actions, gallery links and accessibility passed.');
+
   // The summit gallery is a real page: reachable from the home page, on refresh and by direct address.
   await page.setViewportSize({width:1440, height:900});
-  await page.goto(origin+'/#stories');
-  await page.getByRole('link', { name: 'Explore Summit Highlights' }).click();
+  await preview.getByRole('link', { name: 'View full summit story' }).click();
   await page.waitForURL('**'+event.page);
   const heading = event.name+' '+event.year;
   assert.equal(await page.locator('h1').innerText(), heading);
