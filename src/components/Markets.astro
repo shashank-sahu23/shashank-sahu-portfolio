@@ -50,7 +50,8 @@ const point = (i: number, r: number) => [50 + r * Math.sin(i * Math.PI / 6), 50 
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
       timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric',
     }).formatToParts(now).map(p => [p.type, Number(p.value)]));
-    return Math.round((Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) - now.getTime()) / 6e4);
+    // The parts have no seconds, so compare them with the start of the same minute.
+    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) / 6e4 - Math.floor(now.getTime() / 6e4);
   }
   function clock(minutes: number, always = false) {
     const m = (minutes % DAY + DAY) % DAY, hour = Math.floor(m / 60);

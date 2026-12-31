@@ -84,13 +84,20 @@ try {
   done('Links, old and new anchors and the résumé download work');
 
   // ---- Market times
-  for (const [i, market] of markets.entries()) {
-    const now = new Date(), clock = date => new Intl.DateTimeFormat('en-US', { timeZone: market.zone, hour: 'numeric', minute: '2-digit' }).format(date).replace(/\s/g, ' ').toLowerCase();
-    const shown = (await page.locator('.markets li').nth(i).locator('.time').textContent()).replace(/\s/g, ' ');
-    assert([clock(now), clock(now - 60_000), clock(now - 10_000)].includes(shown), `${market.name}: ${shown}, not ${clock(now)}`);
-    assert.equal(await page.locator('.markets li').nth(i).locator('img').count(), market.flag ? 1 : 0, 'no national flag for a region');
+  // Fixed moments: early and late in a minute, and on both sides of a clock change in New York and Sydney.
+  for (const moment of ['2026-07-15T10:20:05Z', '2026-07-15T10:20:55Z', '2027-01-04T23:59:45Z', '2027-03-14T06:59:40Z', '2027-03-14T07:00:40Z', '2027-04-03T16:30:50Z']) {
+    const timed = await browser.newPage({ reducedMotion: 'reduce' });
+    await timed.clock.setFixedTime(new Date(moment));
+    await timed.goto(origin);
+    const shown = await timed.locator('.markets .time').allTextContents();
+    for (const [i, market] of markets.entries()) {
+      const clock = new Intl.DateTimeFormat('en-US', { timeZone: market.zone, hour: 'numeric', minute: '2-digit' }).format(new Date(moment)).replace(/\s/g, ' ').toLowerCase();
+      assert.equal(shown[i].replace(/\s/g, ' '), clock, `${market.name} at ${moment}`);
+    }
+    await timed.close();
   }
-  done('Local times match each time zone');
+  for (const [i, market] of markets.entries()) assert.equal(await page.locator('.markets li').nth(i).locator('img').count(), market.flag ? 1 : 0, 'no national flag for a region');
+  done('Local times match each time zone, late in the minute and across clock changes');
 
   // ---- Layout from small phones to ultrawide screens
   for (const [width, height] of [[320, 700], [344, 882], [360, 780], [390, 844], [430, 932], [560, 900], [600, 960], [620, 900], [700, 900], [768, 1024], [820, 1180], [860, 900], [861, 900], [900, 900], [1020, 900], [1021, 900], [1100, 900], [1101, 900], [1280, 800], [1366, 768], [1440, 900], [1700, 1000], [1920, 1080], [2560, 1440], [3440, 1440], [844, 390], [932, 430]]) {
