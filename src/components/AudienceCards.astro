@@ -9,9 +9,9 @@ const paths = [
 ---
 <section class="wrap paths" aria-label="Explore the portfolio">
   {paths.map(item => (
-    <a class:list={['path', 'to-'+item.path]} href={'/'+item.path+'/'} aria-labelledby={item.path+'-label'}>
+    <a class:list={['path', 'to-'+item.path]} href={'/'+item.path+'/'}>
       <div class="copy">
-        <h2 id={item.path+'-label'}>For <em>{item.title}</em>{item.path==='career' && <span> &amp; Hiring Managers</span>}</h2>
+        <h2>For <em>{item.title}</em>{item.path==='career' && <span> &amp; Hiring Managers</span>}</h2>
         <p>{item.text}</p>
         <span class="go">{item.action}<span><Arrow size={19}/></span></span>
       </div>
