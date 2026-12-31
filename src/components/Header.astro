@@ -3,7 +3,7 @@ import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import { profile } from '../profile';
-// Audience pages have their own sections. The summit gallery links back to the homepage.
+// Experience and Stories now live on the career page, including links from the summit gallery.
 const { home = true } = Astro.props;
 const firstName = profile.name.split(' ')[0];
 const base = home ? '' : '/';
@@ -12,6 +12,11 @@ const sections = route === '/clients' ? ['Home', 'Services', 'Models', 'Workflow
   : route === '/career' ? ['Home', 'Roles', 'Experience', 'Skills', 'Stories']
   : ['Home', 'About', 'Enterprise', 'Experience', 'Stories'];
 const local = home || route === '/clients' || route === '/career';
+function sectionLink(section: string) {
+  const hash = '#' + section.toLowerCase();
+  if (route !== '/career' && ['Experience', 'Stories'].includes(section)) return '/career/' + hash;
+  return (local && section !== 'Home' ? '' : base) + hash;
+}
 ---
 <a href="#main" class="skip">Skip to content</a>
 <header class="masthead">
@@ -21,7 +26,7 @@ const local = home || route === '/clients' || route === '/career';
       <Menu class="open-icon" /><X class="close-icon" />
     </button>
     <nav id="navigation" aria-label="Main" style={local && !home ? "--orange:#b33806" : undefined}>
-      {sections.map((section,i) => <a href={(local && i ? '' : base) + '#' + section.toLowerCase()} aria-current={home && !i ? 'location' : undefined}>{section}</a>)}
+      {sections.map((section,i) => <a href={sectionLink(section)} aria-current={home && !i ? 'location' : undefined}>{section}</a>)}
     </nav>
     <a href="#contact" class="button talk">Let’s Talk <ArrowUpRight size={18}/></a>
   </div>

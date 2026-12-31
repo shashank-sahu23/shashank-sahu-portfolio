@@ -20,7 +20,7 @@ const pages = [
   { route: '/', source: 'dist/index.html', output: 'Shashank-Sahu-Portfolio.html' },
   { route: '/bengaluru-tech-summit-2026/', source: 'dist/bengaluru-tech-summit-2026/index.html', output: 'Bengaluru-Tech-Summit-2026.html' },
 ];
-// Site links such as /#stories or /bengaluru-tech-summit-2026/ point to the matching file in the bundle.
+// Site links such as /career/#stories or /bengaluru-tech-summit-2026/ point to the matching file in the bundle.
 function bundleLink(href) {
   const [path, hash] = href.split('#');
   const page = pages.find(p => p.route === path || p.route === path + '/');

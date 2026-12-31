@@ -126,7 +126,7 @@ try {
   assert.equal(await page.locator('h1').textContent(), 'Scaling Global Tech Teams With AI & Engineering Talent');
   assert.equal(await page.locator('.portrait img').getAttribute('alt'), profile.name + ', ' + profile.role);
   assert.equal(await page.locator('.hero .primary').getAttribute('href'), links.business);
-  assert.equal(await page.locator('.hero .secondary').getAttribute('href'), '#experience');
+  assert.equal(await page.locator('.hero .secondary').getAttribute('href'), '/career/#experience');
   assert.equal(await page.locator('.hero-card').count(), 3);
   await checkContact(page);
   await checkMarquee(page);
@@ -135,8 +135,9 @@ try {
     assert.equal(await a.getAttribute('href'), client.url);
     assert.equal(await a.getAttribute('target'), '_blank');
   }
+  assert.equal(await page.locator('#experience, .recognition, #stories, #summit-preview').count(), 0);
   const destinations = await page.locator('a').evaluateAll(as => as.map(a=>a.getAttribute('href')));
-  for (const url of ['mailto:'+profile.email, links.call, links.business, links.career, links.meeting, profile.linkedin, event.url, event.page]) {
+  for (const url of ['mailto:'+profile.email, links.call, links.business, links.career, links.meeting, profile.linkedin, '/career/#experience', '/career/#stories']) {
     assert(destinations.includes(url),url);
   }
   assert.equal(destinations.some(url=>url.startsWith('https://wa.me/')), Boolean(profile.whatsapp));
@@ -152,9 +153,15 @@ try {
   }
   console.log('Contact actions, all destination links, images and PDF passed.');
 
+  const careerPage = await context.newPage();
+  watch(careerPage);
+  await careerPage.goto(origin+'/#experience');
+  await careerPage.waitForURL(origin+'/career/#experience');
+  await careerPage.locator('.employer img').evaluateAll(imgs =>
+    Promise.all(imgs.map(img => { img.loading = 'eager'; return img.decode(); })));
   // Employer marks and names share one link to the official website, opening in a new tab.
   for (const job of experience) {
-    const link = page.locator('.timeline a.employer', { hasText: job.company });
+    const link = careerPage.locator('.timeline a.employer', { hasText: job.company });
     assert.equal(await link.count(), 1, job.company);
     assert.equal(await link.getAttribute('href'), job.url);
     assert.equal(await link.getAttribute('target'), '_blank');
@@ -166,7 +173,7 @@ try {
   assert.equal(await about.locator('h2').textContent(), 'Why I do this work');
   assert.equal(await about.locator('.copy a').getAttribute('href'), experience[0].url);
   assert((await about.locator('.copy').innerText()).includes(' at ' + experience[0].company));
-  assert.deepEqual(await about.locator('.links a').evaluateAll(as => as.map(a => a.hash)), ['#contact','#experience']);
+  assert.deepEqual(await about.locator('.links a').evaluateAll(as => as.map(a => a.getAttribute('href'))), ['#contact','/career/#experience']);
   assert.deepEqual(await about.locator('dd').allTextContents(), profile.about.metrics.map(m => m.value));
   assert.deepEqual(await about.locator('article h3').allTextContents(), profile.about.principles.map(p => p.title));
   assert.equal(await about.locator('img, picture, video').count(), 0);
@@ -257,8 +264,6 @@ try {
   console.log('Globe, market times, pillar controls, deep dive and motion preferences passed.');
 
   assert.equal(await page.locator('#skills, .tools, a[href="#skills"]').count(), 0);
-  const careerPage = await context.newPage();
-  watch(careerPage);
   await careerPage.goto(origin+'/career/#skills');
   await careerPage.locator('#skills .tool-mark img').evaluateAll(imgs =>
     Promise.all(imgs.map(img => { img.loading = 'eager'; return img.decode(); })));
@@ -345,7 +350,6 @@ try {
     });
     for (const [name,pass] of Object.entries({...result,...clientLayout,...careerLayout})) if(!pass)errors.push(width+' '+name);
   }
-  await careerPage.close();
   await clientPage.close();
   console.log('Viewport checks completed from 320 to 2560 px.');
   for (const width of [1440,390]) {
@@ -365,7 +369,7 @@ try {
       assert(!await nav.isVisible());
       assert(await toggle.evaluate(el=>el===document.activeElement));
     }
-    for(const id of ['about','enterprise','experience','stories']) {
+    for(const id of ['about','enterprise']) {
       if(small)await toggle.click();
       await nav.locator('[href="#'+id+'"]').click();
       await page.waitForURL('**/#'+id);
@@ -376,27 +380,39 @@ try {
           + parseFloat(getComputedStyle(section).scrollMarginTop);
         const top = section.getBoundingClientRect().top;
         const label = section.querySelector('.eyebrow, .cover').getBoundingClientRect();
-        return Math.abs(top - expected) < 1 && label.top >= document.querySelector('.masthead').getBoundingClientRect().bottom;
+        const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
+        return (Math.abs(top - expected) < 1 || (atEnd && top > expected)) &&
+          label.top >= document.querySelector('.masthead').getBoundingClientRect().bottom && label.bottom <= innerHeight;
       }, id);
     }
     // Links to the former Expertise section arrive at the merged one.
     await page.goto(origin+'/#expertise');
     assert(await page.evaluate(() => Math.abs(document.getElementById('expertise').getBoundingClientRect().top - document.getElementById('enterprise').getBoundingClientRect().top) < 1));
-    if(event.photos.length>1) {
-      for(const [label,i] of [['Next',1],['Previous',0]]) {
-        await page.getByRole('button',{name:label+' event photo'}).click();
-        assert(await page.getByAltText(event.photos[i].alt).isVisible());
-        await page.getByAltText(event.photos[i].alt).evaluate(img=>img.decode());
-      }
-    }
     await page.locator('.talk').click();
     await page.waitForURL('**/#contact');
     await page.locator('footer a').click();
     await page.waitForURL('**/#home');
-    assert.equal(await page.locator('#stories details').count(), 0, 'Only the Summit feature remains in Stories');
+    await careerPage.setViewportSize({width, height:880});
+    for (const id of ['experience', 'stories']) {
+      if (small) await toggle.click();
+      const href = '/career/#'+id;
+      await nav.locator('[href="'+href+'"]').click();
+      await page.waitForURL(origin+href);
+      await page.locator('#'+id+' .eyebrow').waitFor();
+      await page.goto(origin+'/');
+    }
+    await careerPage.goto(origin+'/career/#stories');
+    if(event.photos.length>1) {
+      for(const [label,i] of [['Next',1],['Previous',0]]) {
+        await careerPage.getByRole('button',{name:label+' event photo'}).click();
+        assert(await careerPage.getByAltText(event.photos[i].alt).isVisible());
+        await careerPage.getByAltText(event.photos[i].alt).evaluate(img=>img.decode());
+      }
+    }
+    assert.equal(await careerPage.locator('#stories details').count(), 0, 'Only the Summit feature remains in Stories');
     // The award opens from both the button and the photograph.
-    await viewPhoto(page, page.getByRole('button', { name: 'View Award', exact: true }), recognition.photos[0], '', 'Escape');
-    await viewPhoto(page, page.locator('.award-photo'), recognition.photos[0], '', 'button');
+    await viewPhoto(careerPage, careerPage.getByRole('button', { name: 'View Award', exact: true }), recognition.photos[0], '', 'Escape');
+    await viewPhoto(careerPage, careerPage.locator('.award-photo'), recognition.photos[0], '', 'button');
     await page.locator('#deep-dive button').click();
     await page.evaluate(()=>window.scrollTo(0,0));
     await audit(page, 'home '+width);
@@ -404,6 +420,8 @@ try {
     console.log('Interactions, award viewer and automated accessibility audit finished at '+width+' px.');
   }
 
+  await careerPage.close();
+  await page.goto(origin+'/career/#stories');
   const trigger = page.locator('#summit-trigger');
   const preview = page.locator('#summit-preview');
   const dismiss = preview.getByRole('button', { name: 'Close summit highlights' });
@@ -415,11 +433,11 @@ try {
   }
   for (const width of [1440,390]) {
     await page.setViewportSize({width, height:840});
-    await page.goto(origin+'/#stories');
+    await page.goto(origin+'/career/#stories');
     await trigger.focus();
     await trigger.press('Enter');
     await preview.waitFor();
-    assert.equal(page.url(),origin+'/#stories');
+    assert.equal(page.url(),origin+'/career/#stories');
     assert(await dismiss.evaluate(el=>el===document.activeElement));
     assert(await page.evaluate(()=>getComputedStyle(document.body).overflow==='hidden'));
     await page.keyboard.press('Shift+Tab');
@@ -450,7 +468,7 @@ try {
       await preview.waitFor({state:'hidden'});
       await page.waitForURL('**/#contact');
       assert(await page.locator('#contact').evaluate(el=>el===document.activeElement && el.getBoundingClientRect().top < innerHeight));
-      await page.goto(origin+'/#stories');
+      await page.goto(origin+'/career/#stories');
     }
   }
   await trigger.click();
@@ -466,12 +484,12 @@ try {
     await tile.click();
     await page.waitForURL('**'+href);
     assert.equal(await page.locator(':target.photo-card').count(),1);
-    await page.goto(origin+'/#stories');
+    await page.goto(origin+'/career/#stories');
     await trigger.click();
   }
   console.log('Summit preview focus, keyboard, closing, contact actions, gallery links and accessibility passed.');
 
-  // The summit gallery is a real page: reachable from the home page, on refresh and by direct address.
+  // The summit gallery is a real page: reachable from the career page, on refresh and by direct address.
   await page.setViewportSize({width:1440, height:900});
   await preview.getByRole('link', { name: 'View full summit story' }).click();
   await page.waitForURL('**'+event.page);
@@ -492,7 +510,7 @@ try {
   await direct.waitForLoadState('networkidle');
   assert(!requested.some(path => fullSizes.has(path)), 'full-size gallery photos load only when opened');
   assert.equal(await direct.locator('nav a[href="/#enterprise"]').count(), 1);
-  const backLinks = await direct.locator('a[href="/#stories"]').count();
+  const backLinks = await direct.locator('a[href="/career/#stories"]').count();
   assert(backLinks >= 2, 'return links to the summit section');
   await checkContact(direct);
   for (const href of [links.business, links.career, links.meeting, links.email, profile.linkedin]) assert(await direct.locator(`a[href="${href}"]`).count() >= 1, href);

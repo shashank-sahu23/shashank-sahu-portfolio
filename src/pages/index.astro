@@ -8,11 +8,9 @@ import Base from '../layouts/Base.astro';
 import Portrait from '../components/Portrait.astro';
 import LinkedIn from '../components/LinkedIn.astro';
 import AudienceCards from '../components/AudienceCards.astro';
-import Experience from '../components/Experience.astro';
 import Contact from '../components/Contact.astro';
 import About from '../components/About.astro';
 import DeepDive from '../components/DeepDive.astro';
-import Stories from '../components/Stories.astro';
 import ClientMarquee from '../components/ClientMarquee.astro';
 import { experience, links, profile } from '../profile';
 
@@ -31,7 +29,7 @@ const person = {
       <p class="lead">I lead a business development team and manage enterprise accounts. I work with founders and CTOs to plan IT staffing and staff augmentation around their delivery goals.</p>
       <div class="actions">
         <a class="button primary" href={links.business}>Business Enquiry <ArrowUpRight size={19}/></a>
-        <a class="button secondary" href="#experience">View Experience <ArrowDown size={18}/></a>
+        <a class="button secondary" href="/career/#experience">View Experience <ArrowDown size={18}/></a>
       </div>
       <div class="quick-links">
         <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="Shashank on LinkedIn" title="LinkedIn"><LinkedIn /></a>
@@ -54,11 +52,17 @@ const person = {
     <DeepDive/>
   </section>
 
-  <Experience />
-
-  <Stories />
-
   <Contact />
+  <script>
+    // Preserve bookmarks from when these sections lived on the homepage.
+    function followCareerBookmark() {
+      if (!['#experience', '#skills', '#stories'].includes(location.hash)) return;
+      const career = document.querySelector<HTMLAnchorElement>('.paths .to-career');
+      if (career) location.replace(career.href + location.hash);
+    }
+    window.addEventListener('hashchange', followCareerBookmark);
+    followCareerBookmark();
+  </script>
 </Base>
 
 <style>
