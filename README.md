@@ -12,7 +12,7 @@ This is a private, static Astro site with four pages. It includes the portfolio 
 
 ## Audience pages
 
-Edit services, model comparisons and workflow steps in `src/engagements.ts`. Edit role interests in `src/pages/career.astro`. Experience, skills, stories and contact details share the homepage components. See [design notes and render instructions](design/audience/README.md).
+Edit services, model comparisons and workflow steps in `src/engagements.ts`. Edit role interests in `src/pages/career.astro`. Experience, stories and contact details share the homepage components. Skills and tools appear only at `/career/#skills`. See [design notes and render instructions](design/audience/README.md).
 
 `src/components/ClientEnquiry.astro` opens an email or WhatsApp draft using the contacts in `src/profile.ts`. Visitors can edit a suggested message from the model comparison or write their own. Without JavaScript the direct contact links still work. The site does not save or send enquiries.
 

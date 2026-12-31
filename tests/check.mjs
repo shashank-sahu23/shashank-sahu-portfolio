@@ -255,17 +255,24 @@ try {
   assert.equal(await running(), 0);
   await page.evaluate(() => window.scrollTo(0,0));
   console.log('Globe, market times, pillar controls, deep dive and motion preferences passed.');
-  assert.deepEqual(await page.locator('.skill-index').allTextContents(), ['01','02','03','04','05']);
-  assert.equal(await page.locator('.skill-wide h3').textContent(), 'Enterprise & Global Acquisition');
-  assert.equal(await page.locator('.skill-wide strong').textContent(), 'AI-Driven Engineering & Acquisition');
-  assert.equal(await page.locator('.skill-wide li').count(), 5);
-  assert.deepEqual(await page.locator('.tool-group:last-child .tool-name').allTextContents(),
+
+  assert.equal(await page.locator('#skills, .tools, a[href="#skills"]').count(), 0);
+  const careerPage = await context.newPage();
+  watch(careerPage);
+  await careerPage.goto(origin+'/career/#skills');
+  await careerPage.locator('#skills .tool-mark img').evaluateAll(imgs =>
+    Promise.all(imgs.map(img => { img.loading = 'eager'; return img.decode(); })));
+  assert.deepEqual(await careerPage.locator('.skill-index').allTextContents(), ['01','02','03','04','05']);
+  assert.equal(await careerPage.locator('.skill-wide h3').textContent(), 'Enterprise & Global Acquisition');
+  assert.equal(await careerPage.locator('.skill-wide strong').textContent(), 'AI-Driven Engineering & Acquisition');
+  assert.equal(await careerPage.locator('.skill-wide li').count(), 5);
+  assert.deepEqual(await careerPage.locator('.tool-group:last-child .tool-name').allTextContents(),
     ['Account & Signal Intelligence', 'Delivery & Pipeline Ops']);
   // Confirmed skills and tools are shown, and every tool mark loads.
-  const skills = await page.locator('#skills').innerText();
+  const skills = await careerPage.locator('#skills').innerText();
   for (const word of ['SQL', 'Advanced Excel', 'AI agent building', 'Claude', 'Codex', 'Microsoft Excel']) assert(skills.includes(word), word);
-  assert(await page.locator('#skills .tool-mark img').evaluateAll(imgs => imgs.length > 0 && imgs.every(i => i.complete && i.naturalWidth > 0)));
-  const toolkit = page.locator('.tools');
+  assert(await careerPage.locator('#skills .tool-mark img').evaluateAll(imgs => imgs.length > 0 && imgs.every(i => i.complete && i.naturalWidth > 0)));
+  const toolkit = careerPage.locator('.tools');
   const items = tools.flatMap(group => group.items);
   assert.deepEqual(await toolkit.locator('h4').allTextContents(), tools.map(group => group.group));
   assert.deepEqual(await toolkit.locator('.tool-name').allTextContents(), items.map(item => item.name));
@@ -279,16 +286,16 @@ try {
   assert(await motion.isHidden());
   assert(await animations.evaluateAll(els => els.length && els.every(el => getComputedStyle(el).animationName === 'none')));
   await toolkit.evaluate(el => el.scrollIntoView({block:'start'}));
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.waitForSelector('.tools.running');
+  await careerPage.emulateMedia({reducedMotion:'no-preference'});
+  await careerPage.waitForSelector('.tools.running');
   await motion.focus();
-  await page.keyboard.press('Enter');
+  await careerPage.keyboard.press('Enter');
   assert.deepEqual(await states(), ['paused']);
   assert.equal(await motion.getAttribute('aria-label'), 'Play signal animation');
-  await page.keyboard.press('Space');
+  await careerPage.keyboard.press('Space');
   assert.deepEqual(await states(), ['running']);
   assert.equal(await motion.getAttribute('aria-label'), 'Pause signal animation');
-  await page.emulateMedia({reducedMotion:'reduce'});
+  await careerPage.emulateMedia({reducedMotion:'reduce'});
   await motion.waitFor({state:'hidden'});
   console.log('Employer links, skills and tools passed.');
 
@@ -296,6 +303,14 @@ try {
   for (const width of widths) {
     await page.setViewportSize({width, height:width>1024?850:800});
     await clientPage.setViewportSize({width, height:width>1024?850:800});
+    await careerPage.setViewportSize({width, height:width>1024?850:800});
+    const careerLayout = await careerPage.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      return {
+        toolsFit:[...document.querySelectorAll('.tool-group,.tool,.tool-name,.tool-note,.tag')].every(el => el.scrollWidth <= el.clientWidth+1),
+        toolColumns: (box('.tool-group').left === box('.tool-group:nth-child(2)').left) === (innerWidth <= 720),
+      };
+    });
     const clientLayout = await clientSection.evaluate(el => ({
       pillarColumns: new Set(Array.from(el.querySelectorAll('.pillars article'), card => card.offsetTop)).size === (innerWidth <= 1060 ? 4 : 2),
       cardsFit: [...el.querySelectorAll('article,.stage,.panel,.segments label,.people label,.queue li,.markets button,.readout')].every(node => node.scrollWidth <= node.clientWidth + 1),
@@ -316,8 +331,6 @@ try {
         // Each target is at least 44 px tall.
         enterpriseTargets:[...document.querySelectorAll('#enterprise .cover button')].every(el => el.offsetHeight >= 44),
         nameFits:name.right<=innerWidth,
-        toolsFit:[...document.querySelectorAll('.tool-group,.tool,.tool-name,.tool-note,.tag')].every(el => el.scrollWidth <= el.clientWidth+1),
-        toolColumns: (box('.tool-group').left === box('.tool-group:nth-child(2)').left) === (innerWidth <= 720),
         headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
         noOverlap: name.bottom<box('.portrait').top,
         buttonsClear:button.bottom<image.top,
@@ -330,8 +343,9 @@ try {
         reducedMotion:getComputedStyle(document.documentElement).scrollBehavior==='auto',
       };
     });
-    for (const [name,pass] of Object.entries({...result,...clientLayout})) if(!pass)errors.push(width+' '+name);
+    for (const [name,pass] of Object.entries({...result,...clientLayout,...careerLayout})) if(!pass)errors.push(width+' '+name);
   }
+  await careerPage.close();
   await clientPage.close();
   console.log('Viewport checks completed from 320 to 2560 px.');
   for (const width of [1440,390]) {
