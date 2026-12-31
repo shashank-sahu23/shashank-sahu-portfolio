@@ -173,13 +173,18 @@ try {
   assert(await about.evaluate(el => el.getAnimations({subtree:true}).length === 0));
   // Global Enterprise & IT Acquisition: globe, markets, pillars and deep dive.
   const enterprise = page.locator('#enterprise');
-  const motionToggle = enterprise.locator('.motion-toggle');
+  assert.equal(await enterprise.locator('.pillars').count(), 0);
+  const clientPage = await context.newPage();
+  watch(clientPage);
+  await clientPage.goto(origin+'/clients/');
+  const clientSection = clientPage.locator('#enterprise');
+  const motionToggle = clientSection.locator('.motion-toggle');
   const visibleText = (locator) => locator.evaluateAll(els => els.filter(el => getComputedStyle(el).visibility === 'visible').map(el => el.textContent.trim()));
   assert.equal(await enterprise.locator('h2').textContent(), 'Global Enterprise & IT Acquisition');
   assert.equal(await enterprise.locator('.lead').textContent(), acquisition.lead);
-  assert.deepEqual(await enterprise.locator('article h3').allTextContents(), acquisition.pillars.map(p => p.name));
-  assert.deepEqual(await enterprise.locator('.tagline').allTextContents(), acquisition.pillars.map(p => p.tagline));
-  assert.deepEqual(await enterprise.locator('.detail p:last-child').allTextContents(), acquisition.pillars.map(p => p.copy));
+  assert.deepEqual(await clientSection.locator('article h3').allTextContents(), acquisition.pillars.map(p => p.name));
+  assert.deepEqual(await clientSection.locator('.tagline').allTextContents(), acquisition.pillars.map(p => p.tagline));
+  assert.deepEqual(await clientSection.locator('.detail p:last-child').allTextContents(), acquisition.pillars.map(p => p.copy));
   assert(await motionToggle.isHidden());
   assert(await enterprise.evaluate(el => el.getAnimations({subtree:true}).length === 0));
   const marketButtons = enterprise.locator('.markets button');
@@ -199,21 +204,21 @@ try {
     assert.deepEqual(await enterprise.locator('.pin-label').evaluateAll(tags => tags.map(t => t.style.opacity)), ['1','1'], market.name);
   }
   for (const [name, answers] of [['stakeholder', acquisition.stakeholders.map(s => s.agree)], ['model', acquisition.models.map(m => m.how)], ['review', acquisition.reviews.map(r => r.against)]]) {
-    const inputs = enterprise.locator(`input[name=${name}]`);
-    const turns = enterprise.locator(`fieldset:has(input[name=${name}]) .turn`);
+    const inputs = clientSection.locator(`input[name=${name}]`);
+    const turns = clientSection.locator(`fieldset:has(input[name=${name}]) .turn`);
     await inputs.first().focus();
     for (const [i, answer] of answers.entries()) {
-      if (i) await page.keyboard.press('ArrowDown');
+      if (i) await clientPage.keyboard.press('ArrowDown');
       assert(await inputs.nth(i).isChecked());
       const shown = await visibleText(turns);
       assert.equal(shown.length, 1);
       assert(shown[0].includes(answer), answer);
     }
   }
-  const order = () => enterprise.locator('.queue .what').evaluateAll(els => els.map(el => el.firstChild.textContent.trim()));
+  const order = () => clientSection.locator('.queue .what').evaluateAll(els => els.map(el => el.firstChild.textContent.trim()));
   const roles = acquisition.queue.map(q => q.role);
   assert.deepEqual(await order(), roles);
-  await enterprise.getByRole('button', { name:'Reprioritise' }).click();
+  await clientSection.getByRole('button', { name:'Reprioritise' }).click();
   assert.deepEqual(await order(), [roles.at(-1), ...roles.slice(0,-1)]);
 
   const dive = page.locator('#deep-dive');
@@ -230,23 +235,23 @@ try {
   await closeDive.press('Space');
   assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0));
 
-  await page.setViewportSize({width:1440,height:1500});
-  await enterprise.locator('.pillars').evaluate(el => el.scrollIntoView());
-  await page.emulateMedia({reducedMotion:'no-preference'});
+  await clientPage.setViewportSize({width:1440,height:1500});
+  await clientSection.locator('.pillars').evaluate(el => el.scrollIntoView());
+  await clientPage.emulateMedia({reducedMotion:'no-preference'});
   await motionToggle.waitFor({state:'visible'});
-  await settle(page);
-  await page.waitForFunction(() => document.querySelectorAll('#enterprise article.visible').length === 4);
-  const running = () => enterprise.evaluate(el => el.getAnimations({subtree:true}).filter(a => a instanceof CSSAnimation && a.effect.getTiming().iterations === Infinity && a.playState === 'running').length);
+  await settle(clientPage);
+  await clientPage.waitForFunction(() => document.querySelectorAll('#enterprise article.visible').length === 4);
+  const running = () => clientSection.evaluate(el => el.getAnimations({subtree:true}).filter(a => a instanceof CSSAnimation && a.effect.getTiming().iterations === Infinity && a.playState === 'running').length);
   assert(await running() > 8);
   await motionToggle.focus();
-  await page.keyboard.press('Space');
+  await clientPage.keyboard.press('Space');
   assert.equal(await running(), 0);
   assert.equal(await motionToggle.innerText(), 'Resume motion');
-  await page.keyboard.press('Enter');
+  await clientPage.keyboard.press('Enter');
   assert(await running() > 0);
-  await page.emulateMedia({reducedMotion:'reduce'});
+  await clientPage.emulateMedia({reducedMotion:'reduce'});
   await motionToggle.waitFor({state:'hidden'});
-  await settle(page);
+  await settle(clientPage);
   assert.equal(await running(), 0);
   await page.evaluate(() => window.scrollTo(0,0));
   console.log('Globe, market times, pillar controls, deep dive and motion preferences passed.');
@@ -290,6 +295,12 @@ try {
   const widths = [320,360,375,390,414,480,600,720,721,768,840,841,912,950,1024,1140,1200,1280,1366,1440,1536,1920,2560];
   for (const width of widths) {
     await page.setViewportSize({width, height:width>1024?850:800});
+    await clientPage.setViewportSize({width, height:width>1024?850:800});
+    const clientLayout = await clientSection.evaluate(el => ({
+      pillarColumns: new Set(Array.from(el.querySelectorAll('.pillars article'), card => card.offsetTop)).size === (innerWidth <= 1060 ? 4 : 2),
+      cardsFit: [...el.querySelectorAll('article,.stage,.panel,.segments label,.people label,.queue li')].every(node => node.scrollWidth <= node.clientWidth + 1),
+      cardTargets: [...el.querySelectorAll('.segments label,.people label,[data-shuffle]')].every(node => node.offsetHeight >= 44),
+    }));
     const result = await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
       const name = box('h1'), image = box('.portrait img'), button=box('.actions .secondary');
@@ -300,11 +311,10 @@ try {
           const rect = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect();
           return el.scrollWidth <= el.clientWidth + 1 && rect.left >= parent.left - 1 && rect.right <= parent.right + 1;
         }),
-        enterpriseFits:[...document.querySelectorAll('#enterprise :is(article,.stage,.panel,.segments label,.people label,.queue li,.markets button,.readout,.cover)')].every(el =>
+        enterpriseFits:[...document.querySelectorAll('#enterprise :is(.markets button,.readout,.cover)')].every(el =>
           el.scrollWidth <= el.clientWidth + 1),
-        pillarColumns: new Set(Array.from(document.querySelectorAll('#enterprise article'), el => el.offsetTop)).size === (innerWidth <= 1060 ? 4 : 2),
         // Each target is at least 44 px tall.
-        enterpriseTargets:[...document.querySelectorAll('#enterprise :is(.markets button,.segments label,.people label,[data-shuffle],.cover button)')].every(el => el.offsetHeight >= 44),
+        enterpriseTargets:[...document.querySelectorAll('#enterprise :is(.markets button,.cover button)')].every(el => el.offsetHeight >= 44),
         nameFits:name.right<=innerWidth,
         toolsFit:[...document.querySelectorAll('.tool-group,.tool,.tool-name,.tool-note,.tag')].every(el => el.scrollWidth <= el.clientWidth+1),
         toolColumns: (box('.tool-group').left === box('.tool-group:nth-child(2)').left) === (innerWidth <= 720),
@@ -320,8 +330,9 @@ try {
         reducedMotion:getComputedStyle(document.documentElement).scrollBehavior==='auto',
       };
     });
-    for (const [name,pass] of Object.entries(result)) if(!pass)errors.push(width+' '+name);
+    for (const [name,pass] of Object.entries({...result,...clientLayout})) if(!pass)errors.push(width+' '+name);
   }
+  await clientPage.close();
   console.log('Viewport checks completed from 320 to 2560 px.');
   for (const width of [1440,390]) {
     await page.setViewportSize({width, height:880});
