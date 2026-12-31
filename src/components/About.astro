@@ -4,12 +4,11 @@ import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Focus from '@lucide/astro/icons/scan-search';
 import Sync from '@lucide/astro/icons/refresh-cw';
 import Globe from '@lucide/astro/icons/globe';
-import { enterprise, experience, profile } from '../profile';
+import { experience, profile } from '../profile';
 
 const { about } = profile;
 const employer = experience[0];
 const icons = { focus: Focus, sync: Sync, global: Globe };
-const markets = new Intl.ListFormat('en-GB').format(enterprise.markets);
 ---
 <section id="about" aria-labelledby="about-heading" class="section-pad">
   <div class="wrap layout">
@@ -19,9 +18,8 @@ const markets = new Intl.ListFormat('en-GB').format(enterprise.markets);
       <div class="copy">
         <p>{about.intro}</p>
         <p>
-          I’m a {profile.role} at <a href={employer.url} target="_blank" rel="noopener noreferrer">{employer.company}<span class="sr-only"> (opens in a new tab)</span></a>,
-          which has offices in Indore and Dubai. I lead vendor management and coordinate C2C and C2H IT staffing
-          for clients across the {markets}.
+          I’m a {profile.role} at <a href={employer.url} target="_blank" rel="noopener noreferrer">{employer.company}<span class="sr-only"> (opens in a new tab)</span></a>.
+          Based in {profile.city}, I bring clients, vendors and delivery teams together to decide what support a project needs.
         </p>
       </div>
       <div class="links">
