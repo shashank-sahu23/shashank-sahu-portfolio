@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+import PathIntro from '../components/PathIntro.astro';
+import Experience from '../components/Experience.astro';
+import Skills from '../components/Skills.astro';
+import Stories from '../components/Stories.astro';
+import Contact from '../components/Contact.astro';
+import Briefcase from '@lucide/astro/icons/briefcase-business';
+import People from '@lucide/astro/icons/users-round';
+import Handshake from '@lucide/astro/icons/handshake';
+import { profile } from '../profile';
+const interests=[
+  {icon:Briefcase, area:'Business development', related:'BD team leadership', copy:'Qualifying opportunities, setting team priorities and negotiating proposals.'},
+  {icon:Handshake, area:'Account management', related:'Client relationships', copy:'Managing client expectations and coordinating commercial reviews across markets.'},
+  {icon:People, area:'IT staffing & augmentation', related:'Vendor management', copy:'Briefing suppliers and coordinating candidate submissions, interviews and feedback.'},
+];
+---
+<Base title="Career & experience — Shashank Sahu" description={profile.role + ' at Ancilar Technologies. Explore my roles, skills, recognition and résumé.'}
+ image={profile.portrait.large} imageAlt={profile.name}>
+  <PathIntro path="career"/>
+  <section class="wrap section-pad" id="roles" aria-labelledby="role-heading">
+    <p class="eyebrow">Areas of interest</p>
+    <h2 id="role-heading">Roles I’m <em>open to</em></h2>
+    <div class="interests" data-trace>
+      {interests.map(({icon:Icon, area, related, copy},index)=>(
+        <article style={'--order:'+index}>
+          <span class="node"><Icon size={24}/></span>
+          <h3>{area}</h3>
+          <div class="related">{related}</div>
+          <p>{copy}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+  <Experience/>
+  <Skills/>
+  <Stories/>
+  <Contact/>
+</Base>
+<style>
+  #roles{--violet:#65469e}
+  .eyebrow{color:var(--violet);margin-bottom:15px}
+  h2{font:700 clamp(35px,4vw,62px)/1.1 "Plus Jakarta Sans",sans-serif;letter-spacing:-.055em;color:#211f28}
+  h2 em{margin-inline-start:.065em;font:italic 400 1.22em/.96 "Instrument Serif",serif;letter-spacing:-.025em;color:var(--violet)}
+  .interests{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;position:relative;margin-top:45px;isolation:isolate}
+  .interests::before{content:"";position:absolute;z-index:-1;left:2%;right:28%;top:28px;height:2px;background:linear-gradient(90deg,#ed9c71,#baa0ff,#8cc8bb);transform-origin:left}
+  .node{display:grid;place-items:center;background:#ffebdd;color:#af400e;border-radius:50%;width:56px;height:56px;box-shadow:0 0 0 8px white}
+  article:nth-child(2) .node{background:#eee6ff;color:var(--violet)}
+  article:last-child .node{background:#dff7ed;color:#156449}
+  h3{font:700 clamp(20px,1.65vw,26px)/1.25 "Plus Jakarta Sans",sans-serif;letter-spacing:-.045em;margin-top:22px;color:#211f28}
+  .related{margin:8px 0 12px;color:var(--violet);font-weight:600}
+  article p{line-height:1.55;max-width:38ch}
+  @media(max-width:840px){
+    .interests{grid-template-columns:1fr;gap:30px;margin-top:32px}
+    article{position:relative;padding-left:72px}
+    .node{position:absolute;top:0;left:0;width:48px;height:48px}
+    .interests::before{display:none}
+    article:not(:last-child)::before{content:"";position:absolute;z-index:-1;left:23px;top:24px;height:calc(100% + 30px);width:2px;background:#ded3f7}
+    h3{margin-top:0}.related{margin:5px 0 7px}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .traced::before{animation:line 1.25s var(--smooth) backwards}
+    .traced .node{animation:grow .55s var(--smooth) calc(var(--order) * .25s) backwards}
+    @keyframes line{from{scale:0 1}}
+    @keyframes grow{from{scale:.7;opacity:.2}}
+  }
+</style>

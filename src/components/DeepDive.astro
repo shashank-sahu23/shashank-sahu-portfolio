@@ -5,6 +5,7 @@ import { acquisition, feedback, links, recognition } from '../profile';
 const { focus, highlights, growth } = acquisition;
 ---
 <div class="dive" id="deep-dive">
+  <span id="expertise" aria-hidden="true"></span>
   <div class="cover">
     <p>{focus}</p>
     <button type="button" aria-expanded="true" aria-controls="deep-dive-content" hidden>
@@ -45,7 +46,7 @@ const { focus, highlights, growth } = acquisition;
         </>}
 
         <div class="close">
-          <p><b>{recognition.title}, {recognition.year}.</b> {recognition.issuer} recognised my professional performance. <a href="#experience">See the award</a></p>
+          <p><b>{recognition.title}, {recognition.year}.</b> {recognition.issuer} recognised my professional performance. <a href="/career/#recognition">See the award</a></p>
           <a class="button enquire" href={links.business}>Discuss an enterprise account <ArrowUpRight size={18}/></a>
         </div>
       </div>
@@ -75,7 +76,9 @@ const { focus, highlights, growth } = acquisition;
 </script>
 
 <style>
-  .dive{margin-top:clamp(16px,1.5vw,24px);scroll-margin-top:16px;font-family:var(--ui)}
+  .dive{--ui:"Plus Jakarta Sans",Arial,sans-serif;position:relative;font-family:var(--ui);padding-bottom:var(--pad)}
+  #expertise{position:absolute;top:0}
+  .dive,#expertise{scroll-margin-top:16px}
   .cover{
     position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:28px 60px;
     padding:clamp(28px,3.4vw,54px) clamp(24px,3.6vw,58px);border-radius:30px;

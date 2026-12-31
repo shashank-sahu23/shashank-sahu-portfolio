@@ -51,7 +51,7 @@ export const clients = [
 // Global Enterprise & IT Acquisition: the globe, the four pillars and the deep dive.
 // Each market shows the local time of one city. Flags are in public/flags/.
 export const acquisition = {
-  lead: 'I win, staff and govern enterprise technology accounts. From the first call with a founder or CTO to the quarterly business review, I line up commercial terms, engineering talent and delivery so that one well-filled role can grow into a long-term account.',
+  lead: 'Choose a market to compare local hours with Indore. I use this overlap to plan interviews, client calls and handoffs between teams.',
   home: { place: 'Indore', zone: 'Asia/Kolkata', lat: 22.72, lng: 75.86 },
   markets: [
     { name: 'USA', flag: 'us', place: 'New York', zone: 'America/New_York', lat: 40.71, lng: -74.01 },
@@ -353,19 +353,6 @@ export const summitTakeaways = [
   { title: 'Asking a better question', copy: 'When someone mentions a hiring need, I like to ask what the new person would work on first. The answer tells me more than a job title alone.' },
   { title: 'Spotting an opportunity', copy: 'Seeing what teams are building helps me think about where staffing support could be useful and what I still need to learn before suggesting it.' },
   { title: 'Following through', copy: 'I want the person I met to recognise their priorities in my follow-up. I summarise what I heard and suggest one next step we can agree on.' },
-];
-
-export const stories = [
-  {
-    title: 'Briefing vendors on an engineering role',
-    tag: 'Ancilar Technologies',
-    body: 'When a client needs an engineer, I turn the first assignment, essential skills and start date into a brief for vendors. I use their responses to show the client which options fit the project.',
-  },
-  {
-    title: 'Starting conversations with US prospects',
-    tag: 'BestPeers Infosystem',
-    body: 'I researched each US account and tailored my outreach to its technology decision-makers. When a prospect shared a need, I recorded the next step and worked with technical colleagues on a proposal.',
-  },
 ];
 
 export const credentials = {

@@ -1,14 +1,20 @@
 # Shashank Sahu — portfolio handover
 
-This is a private, static Astro site with two pages: the portfolio at `/` and the Bengaluru Tech Summit 2026 gallery at `/bengaluru-tech-summit-2026/`. It has no tracking scripts, contact database or external font requests. The profile, phone number and original résumé are in the deliverables. Share the files only with intended recipients.
+This is a private, static Astro site with four pages. It includes the portfolio at `/`, client services at `/clients/`, career information at `/career/` and the Bengaluru Tech Summit 2026 gallery at `/bengaluru-tech-summit-2026/`. It has no tracking scripts, contact database or external font requests. The profile, phone number and original résumé are in the deliverables. Share the files only with intended recipients.
 
 ## Open and edit
 
-- Open `portable/Shashank-Sahu-Portfolio.html` in a browser for a self-contained copy. The summit gallery is `portable/Bengaluru-Tech-Summit-2026.html`; keep both files in the same folder so the links between them work. External websites and email or calling apps require the corresponding connections or device handlers.
+- Open `portable/Shashank-Sahu-Portfolio.html` in a browser for a self-contained copy. Keep Clients.html, Career.html and Bengaluru-Tech-Summit-2026.html in that folder so navigation works. External websites and email or calling apps require the corresponding connections or device handlers.
 - Serve `dist/` as the web root to preview the built site. A local preview can be started with `python3 -m http.server 3000 --bind 127.0.0.1 --directory dist`. Visit `http://127.0.0.1:3000/`. The gallery page is a real route and works when opened directly or refreshed.
 - To edit, use Node.js 24 (the lockfile accepts 22.23.4 or later and this update was checked on 24.22.3) and run `npm ci`, then `npm run dev` from this folder. Follow the local address Astro prints. Run `npm run build` and `npm run portable` after edits to refresh both deliverables.
-- Change profile copy, contact details, clients, the enterprise section, career entries, skills, tools, the award and both photo galleries in `src/profile.ts`. Page structure is in `src/pages/index.astro` and `src/pages/bengaluru-tech-summit-2026.astro`, the shared page shell in `src/layouts/Base.astro`, navigation, image and viewer components in `src/components/`, and typography, spacing and responsive breakpoints in `src/styles/site.css`.
-- To run checks, serve the build at port 3000 (`npm run preview`) and run `npm test` in another terminal. The test uses system Chromium at `/usr/bin/chromium` if available. Otherwise use `npx playwright install chromium` or set `CHROME_PATH`. If the port is occupied, run `npm run preview -- --port 3017` and `TEST_URL=http://127.0.0.1:3017 npm test`. The checks cover links, the résumé download, layouts from 320 to 2560 px, the employer links, the photo viewer (mouse, keyboard and touch), the gallery route and an automated accessibility audit of both pages.
+- Change profile copy, contact details, clients, the enterprise section, career entries, skills, tools, the award and both photo galleries in `src/profile.ts`. Page structure is in `src/pages/`, the shared page shell in `src/layouts/Base.astro`, navigation, image and viewer components in `src/components/`, and typography, spacing and responsive breakpoints in `src/styles/site.css`.
+- To run checks, serve the build at port 3000 (`npm run preview`) and run `npm test` in another terminal. The test uses system Chromium at `/usr/bin/chromium` if available. Otherwise use `npx playwright install chromium` or set `CHROME_PATH`. If the port is occupied, run `npm run preview -- --port 3017` and `TEST_URL=http://127.0.0.1:3017 npm test`. The checks cover links, the résumé download, layouts from 320 to 2560 px, the employer links, the photo viewer (mouse, keyboard and touch), the gallery route and automated accessibility audits. Run `node tests/audiences.mjs` with the same server and environment to check the two audience pages and enquiry drafts.
+
+## Audience pages
+
+Edit services, model comparisons and workflow steps in `src/engagements.ts`. Edit role interests in `src/pages/career.astro`. The career page contains experience and recognition at `/career/#experience`, skills and tools at `/career/#skills`, and the Summit story at `/career/#stories`. Older homepage bookmarks for these sections forward to the corresponding career section. See [design notes and render instructions](design/audience/README.md).
+
+`src/components/ClientEnquiry.astro` opens an email or WhatsApp draft using the contacts in `src/profile.ts`. Visitors can edit a suggested message from the model comparison or write their own. Without JavaScript the direct contact links still work. The site does not save or send enquiries.
 
 ## Adding content later
 
@@ -51,7 +57,7 @@ The existing Newsreader headings, DM Sans labels and light surfaces carry throug
 
 - The client strip uses one accessible list. Its duplicate maintains the animation loop and stays out of keyboard navigation. Hover or the pause button stops motion. Keyboard navigation and reduced motion present a static list.
 - The employer links use the symbol from [Ancilar’s header](https://www.ancilar.com/) and [BestPeers’ site icon](https://bestpeers.com/wp-content/uploads/2025/07/bestpeers-fevicons.png). Source notes for employers and tools are in `public/licenses/brand-marks.txt`.
-- “Global Enterprise & IT Acquisition” replaces the Expertise and Enterprise sections. Its anchor is `#enterprise`, and `#expertise` still leads there. The section is in `Acquisition.astro`, `MarketGlobe.astro`, `PillarPreview.astro` and `DeepDive.astro`.
+- The homepage keeps the enterprise deep dive at `#enterprise` and `#expertise`. The market globe and interactive cards appear only on `/clients/` in `Acquisition.astro`.
 - The globe (`src/globe.ts`) is a 2D canvas with no library. The day and night sides follow the real position of the sun. Market times and working hours come from the visitor’s clock and the browser’s time zone data. They don’t account for public holidays. Regenerating the land dots is described in `design/globe/README.md`.
 - The tour of markets stops when someone uses the globe or a market button. Pause motion stops all ambient movement, and reduced motion shows a still globe.
 - The priority queue is marked as a sample. The engagement highlights come from the résumé and the existing stories.

@@ -3,11 +3,20 @@ import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import { profile } from '../profile';
-// On the home page the links scroll within the page; on other pages they return to the home page sections.
+// Experience and Stories now live on the career page, including links from the summit gallery.
 const { home = true } = Astro.props;
 const firstName = profile.name.split(' ')[0];
 const base = home ? '' : '/';
-const sections = ['Home', 'About', 'Enterprise', 'Experience', 'Stories'];
+const route = Astro.url.pathname.replace(/\/$/, '');
+const sections = route === '/clients' ? ['Home', 'Services', 'Models', 'Workflow']
+  : route === '/career' ? ['Home', 'Roles', 'Experience', 'Skills', 'Stories']
+  : ['Home', 'About', 'Enterprise', 'Experience', 'Stories'];
+const local = home || route === '/clients' || route === '/career';
+function sectionLink(section: string) {
+  const hash = '#' + section.toLowerCase();
+  if (route !== '/career' && ['Experience', 'Stories'].includes(section)) return '/career/' + hash;
+  return (local && section !== 'Home' ? '' : base) + hash;
+}
 ---
 <a href="#main" class="skip">Skip to content</a>
 <header class="masthead">
@@ -16,8 +25,8 @@ const sections = ['Home', 'About', 'Enterprise', 'Experience', 'Stories'];
     <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Open menu">
       <Menu class="open-icon" /><X class="close-icon" />
     </button>
-    <nav id="navigation" aria-label="Main">
-      {sections.map((section,i) => <a href={base + '#'+ section.toLowerCase()} aria-current={home && !i ? 'location' : undefined}>{section}</a>)}
+    <nav id="navigation" aria-label="Main" style={local && !home ? "--orange:#b33806" : undefined}>
+      {sections.map((section,i) => <a href={sectionLink(section)} aria-current={home && !i ? 'location' : undefined}>{section}</a>)}
     </nav>
     <a href="#contact" class="button talk">Let’s Talk <ArrowUpRight size={18}/></a>
   </div>

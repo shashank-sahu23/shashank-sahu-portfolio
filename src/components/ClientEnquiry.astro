@@ -1,0 +1,90 @@
+---
+import Mail from '@lucide/astro/icons/mail';
+import Chat from '@lucide/astro/icons/message-circle';
+import { profile, links } from '../profile';
+---
+<section class="section-pad wrap" id="contact" aria-labelledby="enquiry-title" tabindex="-1">
+  <noscript><style is:global>#contact .draft{display:none}</style></noscript>
+  <div>
+    <p class="eyebrow">Business enquiry</p>
+    <h2 id="enquiry-title">Let’s <em>talk</em></h2>
+    <p>Share a hiring need, a software project or a partnership idea.</p>
+    <div class="direct">
+      <a href={links.business}>{profile.email}</a>
+      <a href={links.call}>{profile.phone}</a>
+      <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn <span class="sr-only">(new tab)</span>↗</a>
+    </div>
+  </div>
+  <div>
+    <div class="draft">
+      <label for="brief">What are you looking for?</label>
+      <textarea id="brief" rows="4" maxlength="500" placeholder="Project or role, tech stack, preferred start date and time zone…" aria-describedby="draft-note"></textarea>
+      <p id="draft-note">Review and send the draft in your app. This site doesn’t save your enquiry.</p>
+    </div>
+    <div class="actions">
+      <a class="button primary" id="mail" href={links.business}><Mail size={18}/> Email enquiry</a>
+      {links.businessChat && <a class="button secondary" id="chat" href={links.businessChat} target="_blank" rel="noopener noreferrer"><Chat size={18}/> WhatsApp <span class="sr-only">(new tab)</span></a>}
+    </div>
+  </div>
+</section>
+<script>
+  const brief = document.querySelector<HTMLTextAreaElement>('#brief')!;
+  const mail = document.querySelector<HTMLAnchorElement>('#mail')!;
+  const chat = document.querySelector<HTMLAnchorElement>('#chat');
+  const defaultMail = mail.href;
+  const defaultChat = chat?.href;
+  let suggestion = '';
+
+  function updateDraft() {
+    const text = brief.value.trim();
+    const body = encodeURIComponent([
+      'Hi Shashank, I’d like to discuss a business requirement.',
+      text,
+      'Could we arrange a call to discuss next steps?',
+    ].join('\r\n\r\n'));
+    mail.href = text ? defaultMail.split('?')[0]+'?subject=Business%20Enquiry&body='+body : defaultMail;
+    if (chat && defaultChat) chat.href = text ? defaultChat.split('?')[0]+'?text='+body : defaultChat;
+  }
+
+  // Switching models may replace a suggestion, but never a visitor’s own notes.
+  document.querySelectorAll<HTMLAnchorElement>('[data-model]').forEach(link=>{
+    link.addEventListener('click',()=>{
+      if (brief.value.trim() && brief.value !== suggestion) return;
+      const model = link.dataset.model;
+      suggestion = 'I’m interested in '+(model==='Dedicated team' ? 'a dedicated team' : model+' staffing')+'.';
+      brief.value = suggestion;
+      updateDraft();
+    });
+  });
+  brief.addEventListener('input',updateDraft);
+  window.addEventListener('pageshow',updateDraft);
+</script>
+<style>
+  #contact{--rust:#ac3508;--ui:"Plus Jakarta Sans",Arial,sans-serif;color:#201e25}
+  .eyebrow,em{color:var(--rust)}
+  .eyebrow{margin-bottom:14px}
+  h2{font:700 clamp(34px,4vw,62px)/1.14 var(--ui);letter-spacing:-.055em}
+  em{margin-inline-start:.065em;font:italic 400 1.2em/1 "Instrument Serif",serif;letter-spacing:-.025em}
+  #contact{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
+  label{font-size:15px;font-weight:600;display:block}
+  textarea{display:block;width:100%;margin-top:8px;background:#fff;border-radius:12px;border:1px solid #8e909d;font:400 16px/1.45 "DM Sans",sans-serif;padding:12px;color:#262636}
+  textarea{resize:vertical;min-height:108px}
+  ::placeholder{color:#636471;opacity:1}
+  #draft-note{font-size:14px;line-height:1.5}
+  #contact h2+p{max-width:39ch;margin:16px 0}
+  .direct{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+  .direct a{color:var(--rust);font-weight:600;padding-block:3px;overflow-wrap:anywhere}
+  .direct a:hover{text-decoration:underline}
+  #draft-note{margin:12px 0 20px}
+  .actions{display:flex;gap:12px;flex-wrap:wrap}
+  .button{border-radius:12px;gap:9px;min-height:48px;font-weight:600}
+  .button.primary{background:var(--rust);box-shadow:none}
+  .button.primary:hover{background:#221f28;border-color:#221f28;color:white}
+  @media(max-width:960px){
+    #contact{grid-template-columns:minmax(0,1fr);gap:32px}
+  }
+  @media(max-width:520px){
+    .button{padding-inline:12px;flex:auto;font-size:14px}
+    label{font-size:14px}
+  }
+</style>
