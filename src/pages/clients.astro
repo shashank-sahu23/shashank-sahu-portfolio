@@ -2,10 +2,9 @@
 import Base from '../layouts/Base.astro';
 import PathIntro from '../components/PathIntro.astro';
 import Acquisition from '../components/Acquisition.astro';
-import Planner from '../components/Planner.astro';
+import ClientEnquiry from '../components/ClientEnquiry.astro';
 import Plus from '@lucide/astro/icons/plus';
 import Arrow from '@lucide/astro/icons/arrow-down';
-import Check from '@lucide/astro/icons/check';
 import { profile } from '../profile';
 import { services, models, workflow } from '../engagements';
 ---
@@ -17,7 +16,7 @@ import { services, models, workflow } from '../engagements';
     <div>
       <p class="eyebrow">Client services</p>
       <h2 id="service-heading">How I can <em>help</em></h2>
-      <a href="#planner" class="text-link">Plan an engagement <Arrow size={17}/></a>
+      <a href="#contact" class="text-link">Discuss your needs <Arrow size={17}/></a>
     </div>
     <div>
       {services.map(([title, copy],i)=>(
@@ -45,8 +44,8 @@ import { services, models, workflow } from '../engagements';
               <div><dt>Advantage</dt><dd>{benefit}</dd></div>
               <div><dt>Before you start</dt><dd>{check}</dd></div>
             </dl>
-            <a class="button secondary" href="#planner" data-model={id}>
-              <Check size={16}/>Plan {id==='Dedicated team'?'a team':id}<Arrow size={16}/>
+            <a class="button secondary" href="#contact" data-model={id}>
+              Discuss {id==='Dedicated team'?'a team':id}<Arrow size={16}/>
             </a>
           </article>
         ))}
@@ -67,7 +66,7 @@ import { services, models, workflow } from '../engagements';
     </ol>
   </section>
   <Acquisition clientPage/>
-  <Planner/>
+  <ClientEnquiry/>
 </Base>
 <style>
   section{--rust:#ad380b;--ui:"Plus Jakarta Sans",Arial,sans-serif;color:#211f28}
@@ -98,9 +97,7 @@ import { services, models, workflow } from '../engagements';
   dt{font-weight:700;font-size:14px;color:var(--color);margin-bottom:6px}
   dd,.intro p{line-height:1.5;font-size:16px}
   .button{color:var(--color);border-color:var(--color);border-radius:12px;font-weight:650;min-height:46px;padding-inline:12px}
-  .button :global(svg:first-child),.button.selected :global(svg:last-child){display:none}
-  .button.selected :global(svg:first-child){display:block}
-  .button.selected,.button:hover{background:var(--color);color:white}
+  .button:hover{background:var(--color);color:white}
   ol{display:grid;grid-template-columns:repeat(7,1fr);gap:18px;list-style:none;padding:0;margin:54px 0 0;position:relative;isolation:isolate}
   ol::before{content:"";position:absolute;z-index:-1;top:24px;left:24px;width:85%;height:2px;background:linear-gradient(90deg,#ff925a,#c7b1f3,#82c4af);transform-origin:top left}
   li span{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:#ffeee6;color:var(--rust);box-shadow:0 0 0 7px white;font:700 15px var(--ui)}

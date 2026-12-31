@@ -14,24 +14,15 @@ async function audit(page, label) {
   for (const {id,nodes} of report.violations) errors.push({label,id,nodes:nodes.map(n=>[n.target,n.failureSummary])});
 }
 
-async function planner(page) {
-  const total = () => page.textContent('#total');
-  assert.equal(await total(),'—');
+async function enquiry(page) {
+  assert.equal(await page.locator('#planner, a[href="#planner"], #contact input[type="number"], #total').count(),0);
+  assert.equal(await page.getAttribute('#services .text-link','href'),'#contact');
+  await page.fill('#brief','');
   for (const model of ['C2C','Dedicated team','C2H']) {
     await page.locator('[data-model="'+model+'"]').click();
-    assert.equal(await page.inputValue('#model'),model);
-    assert.equal(new URL(page.url()).hash,'#planner');
+    assert.equal(new URL(page.url()).hash,'#contact');
+    assert((await page.inputValue('#brief')).toLowerCase().includes(model.toLowerCase()));
   }
-  await page.fill('#people','2');
-  await page.fill('#months','3');
-  assert.equal(await total(),'—');
-  await page.fill('#rate','12.50');
-  assert.match(await total(),/USD\s75\.00/);
-  await page.selectOption('#unit','hour');
-  assert.equal(await total(),'—');
-  await page.fill('#hours','80');
-  await page.selectOption('#currency','EUR');
-  assert.match(await total(),/EUR\s6,000\.00/);
   const note = 'C++ & SQL? 50% remote #1 — Bengaluru';
   await page.fill('#brief',note);
   const url = async id=>new URL(await page.getAttribute(id,'href'));
@@ -41,19 +32,12 @@ async function planner(page) {
   assert.equal(chat.origin+chat.pathname,'https://wa.me/'+profile.whatsapp);
   const body = mail.searchParams.get('body');
   assert.equal(body,chat.searchParams.get('text'));
-  assert(body.includes(note) && body.includes('C2H') && body.includes('6,000.00'));
-  for (const [id,value] of [['people','1.5'],['people','0'],['months','-1'],['hours','745'],['rate','0'],['months','']]) {
-    const previous = await page.inputValue('#'+id);
-    await page.fill('#'+id,value);
-    assert.equal(await total(),'—');
-    assert(!(await url('#mail')).searchParams.get('body').includes('Illustrative total'));
-    await page.fill('#'+id,previous);
-  }
-  await page.selectOption('#unit','month');
-  assert.match(await total(),/EUR\s75\.00/);
-  assert(!(await url('#chat')).searchParams.get('text').includes('hours'));
-  await page.selectOption('#model','');
-  assert.equal(await total(),'—');
+  assert(body.includes(note));
+  await page.locator('[data-model="C2C"]').click();
+  assert.equal(await page.inputValue('#brief'),note);
+  await page.fill('#brief','');
+  assert.equal(await page.getAttribute('#mail','href'),links.business);
+  assert.equal(await page.getAttribute('#chat','href'),links.businessChat);
 }
 
 try {
@@ -88,7 +72,7 @@ try {
           await page.locator('#services summary').last().click();
           await page.locator('.markets button').nth(2).click();
           assert.equal(await page.locator('.markets button').nth(2).getAttribute('aria-pressed'),'true');
-          await planner(page);
+          await enquiry(page);
           await page.reload();
         } else {
           assert.equal(await page.getAttribute('.path-intro a.primary','href'),links.career);
@@ -126,11 +110,11 @@ try {
   assert(await fallback.locator('#mail').isVisible());
   assert.equal(await fallback.getAttribute('#mail','href'),links.business);
   assert.equal(await fallback.locator('#models article').count(),3);
-  assert(!await fallback.locator('#people').isVisible());
+  assert(!await fallback.locator('#brief').isVisible());
   await fallback.goto(origin+'/career/');
   assert(await fallback.locator('.path-intro a[download]').isVisible());
   assert.deepEqual(errors,[]);
-  console.log('Both audience pages passed keyboard navigation, planner, links, media, responsive, motion, no-JS and axe checks.');
+  console.log('Both audience pages passed keyboard navigation, enquiries, links, media, responsive, motion, no-JS and axe checks.');
 } finally {
   await browser.close();
 }
