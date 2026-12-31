@@ -36,6 +36,8 @@ async function viewPhoto(page, trigger, photo, position, closeWith = 'Escape') {
   if (closeWith === 'Escape') await page.keyboard.press('Escape');
   else await page.getByRole('button', { name: 'Close photo viewer' }).click();
   await dialog.waitFor({ state: 'hidden' });
+  // Native dialog close handlers run after the open attribute is removed.
+  await page.waitForFunction(() => !document.documentElement.classList.contains('viewer-open'));
   assert(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the photo that opened the viewer');
 }
 
@@ -89,6 +91,11 @@ async function checkMarquee(page) {
   const first = groups.first().locator('a').first();
   await strip.hover();
   assert.deepEqual(await states(), ['paused','paused']);
+  // The first logo may already have moved outside the mask on slower runs.
+  // Position both paused tracks at the same starting frame before hovering it.
+  await groups.evaluateAll(lists => lists.forEach(list => {
+    for (const animation of list.getAnimations()) animation.currentTime = 0;
+  }));
   await first.hover();
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#client-strip img')).filter === 'none');
   await toggle.click();
@@ -227,6 +234,7 @@ try {
   await enterprise.locator('.pillars').evaluate(el => el.scrollIntoView());
   await page.emulateMedia({reducedMotion:'no-preference'});
   await motionToggle.waitFor({state:'visible'});
+  await settle(page);
   await page.waitForFunction(() => document.querySelectorAll('#enterprise article.visible').length === 4);
   const running = () => enterprise.evaluate(el => el.getAnimations({subtree:true}).filter(a => a instanceof CSSAnimation && a.effect.getTiming().iterations === Infinity && a.playState === 'running').length);
   assert(await running() > 8);

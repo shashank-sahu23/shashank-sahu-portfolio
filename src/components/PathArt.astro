@@ -1,0 +1,28 @@
+---
+interface Props { path: 'clients' | 'career'; lead?: boolean }
+const { path, lead=false } = Astro.props;
+---
+<div class:list={['path-art','art-'+path]} aria-hidden="true">
+  <div class="orbit"><i></i><i></i></div>
+  <div class="orbit second"></div>
+  <img src={'/images/paths/'+path+'.webp'} width="900" height="900" alt=""
+    loading={lead ? 'eager' : 'lazy'} fetchpriority={lead ? 'high' : 'auto'}/>
+</div>
+
+<style>
+  .path-art{position:relative;aspect-ratio:1;isolation:isolate;pointer-events:none;--dot:#ff7539}
+  .art-career{--dot:#885ddc}
+  .path-art::before{content:"";position:absolute;inset:86% 14% 1%;background:radial-gradient(closest-side,#4c2d4b35,transparent);filter:blur(5px);transform:rotate(-5deg)}
+  img{position:relative;width:100%;filter:drop-shadow(4px 12px 14px #453d5f1a)}
+  .orbit{position:absolute;inset:23% -11%;border:1px solid #54417629;border-radius:50%;transform:rotate(-32deg)}
+  .second{transform:rotate(39deg);inset:12% -4%;border-color:#ffffffb3}
+  i{position:absolute;width:4%;aspect-ratio:1;border-radius:50%;background:var(--dot);right:11.8%;top:13%}
+  i+i{width:2.8%;left:10%;top:80%;background:#fff;box-shadow:0 2px 6px #3b234028}
+  @media(prefers-reduced-motion:no-preference){
+    .art-clients{view-transition-name:client-sculpture}
+    .art-career{view-transition-name:career-sculpture}
+    .orbit,img{transition:translate .55s var(--smooth),scale .55s var(--smooth),rotate .55s var(--smooth)}
+    img{translate:var(--dx,0) var(--dy,0);scale:var(--zoom,1);rotate:var(--spin,0deg)}
+    .orbit{rotate:var(--turn,0deg)}
+  }
+</style>

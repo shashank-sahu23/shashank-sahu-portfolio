@@ -6,6 +6,7 @@ import MarketGlobe from './MarketGlobe.astro';
 import PillarPreview from './PillarPreview.astro';
 import DeepDive from './DeepDive.astro';
 import { acquisition } from '../profile';
+const { marketsOnly = false } = Astro.props;
 ---
 <section id="enterprise" class="section-pad" aria-labelledby="enterprise-heading">
   <span id="expertise" class="anchor"></span><!-- Keeps earlier links to #expertise working. -->
@@ -13,15 +14,16 @@ import { acquisition } from '../profile';
   <div class="wrap">
     <div class="opening">
       <div class="pitch">
-        <p class="eyebrow">Expertise &amp; global markets</p>
-        <h2 id="enterprise-heading">Global Enterprise <span>&amp; <em>IT Acquisition</em></span></h2>
-        <p class="lead">{acquisition.lead}</p>
+        <p class="eyebrow">{marketsOnly ? 'Cross-border collaboration' : 'Expertise & global markets'}</p>
+        <h2 id="enterprise-heading">{marketsOnly ? <>Working across <span><em>time zones</em></span></> : <>Global Enterprise <span>&amp; <em>IT Acquisition</em></span></>}</h2>
+        <p class="lead">{marketsOnly ? 'Choose a market to compare local hours with Indore. I use this overlap to plan interviews, client calls and handoffs between teams.' : acquisition.lead}</p>
         <button type="button" class="motion-toggle" hidden>
           <Pause size={15}/><Play size={15}/><span>Pause motion</span>
         </button>
       </div>
       <MarketGlobe/>
     </div>
+    {!marketsOnly && <>
     <div class="pillars">
       {acquisition.pillars.map(pillar => (
         <article class={pillar.kind}>
@@ -35,6 +37,7 @@ import { acquisition } from '../profile';
       ))}
     </div>
     <DeepDive/>
+    </>}
   </div>
 </section>
 
@@ -83,7 +86,7 @@ import { acquisition } from '../profile';
 
   // Reorder the sample queue. Rows glide from their old position to the new one.
   const queue = section.querySelector<HTMLOListElement>('.queue ol')!;
-  section.querySelector('[data-shuffle]')!.addEventListener('click', () => {
+  section.querySelector('[data-shuffle]')?.addEventListener('click', () => {
     const rows = [...queue.children] as HTMLElement[];
     const before = new Map(rows.map(row => [row, row.offsetTop]));
     queue.prepend(rows.at(-1)!);
