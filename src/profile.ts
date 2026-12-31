@@ -51,7 +51,7 @@ export const clients = [
 // Global Enterprise & IT Acquisition: the globe, the four pillars and the deep dive.
 // Each market shows the local time of one city. Flags are in public/flags/.
 export const acquisition = {
-  lead: 'I win, staff and govern enterprise technology accounts. From the first call with a founder or CTO to the quarterly business review, I line up commercial terms, engineering talent and delivery so that one well-filled role can grow into a long-term account.',
+  lead: 'Choose a market to compare local hours with Indore. I use this overlap to plan interviews, client calls and handoffs between teams.',
   home: { place: 'Indore', zone: 'Asia/Kolkata', lat: 22.72, lng: 75.86 },
   markets: [
     { name: 'USA', flag: 'us', place: 'New York', zone: 'America/New_York', lat: 40.71, lng: -74.01 },

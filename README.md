@@ -57,7 +57,7 @@ The existing Newsreader headings, DM Sans labels and light surfaces carry throug
 
 - The client strip uses one accessible list. Its duplicate maintains the animation loop and stays out of keyboard navigation. Hover or the pause button stops motion. Keyboard navigation and reduced motion present a static list.
 - The employer links use the symbol from [Ancilar’s header](https://www.ancilar.com/) and [BestPeers’ site icon](https://bestpeers.com/wp-content/uploads/2025/07/bestpeers-fevicons.png). Source notes for employers and tools are in `public/licenses/brand-marks.txt`.
-- “Global Enterprise & IT Acquisition” replaces the Expertise and Enterprise sections. Its anchor is `#enterprise`, and `#expertise` still leads there. The section is in `Acquisition.astro`, `MarketGlobe.astro`, `PillarPreview.astro` and `DeepDive.astro`.
+- The homepage keeps the enterprise deep dive at `#enterprise` and `#expertise`. The market globe and interactive cards appear only on `/clients/` in `Acquisition.astro`.
 - The globe (`src/globe.ts`) is a 2D canvas with no library. The day and night sides follow the real position of the sun. Market times and working hours come from the visitor’s clock and the browser’s time zone data. They don’t account for public holidays. Regenerating the land dots is described in `design/globe/README.md`.
 - The tour of markets stops when someone uses the globe or a market button. Pause motion stops all ambient movement, and reduced motion shows a still globe.
 - The priority queue is marked as a sample. The engagement highlights come from the résumé and the existing stories.

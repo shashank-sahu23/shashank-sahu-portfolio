@@ -173,35 +173,35 @@ try {
   assert(await about.evaluate(el => el.getAnimations({subtree:true}).length === 0));
   // Global Enterprise & IT Acquisition: globe, markets, pillars and deep dive.
   const enterprise = page.locator('#enterprise');
-  assert.equal(await enterprise.locator('.pillars').count(), 0);
+  assert.equal(await enterprise.locator('.opening, .pillars, .markets, canvas, .motion-toggle').count(), 0);
   const clientPage = await context.newPage();
   watch(clientPage);
   await clientPage.goto(origin+'/clients/');
   const clientSection = clientPage.locator('#enterprise');
   const motionToggle = clientSection.locator('.motion-toggle');
   const visibleText = (locator) => locator.evaluateAll(els => els.filter(el => getComputedStyle(el).visibility === 'visible').map(el => el.textContent.trim()));
-  assert.equal(await enterprise.locator('h2').textContent(), 'Global Enterprise & IT Acquisition');
-  assert.equal(await enterprise.locator('.lead').textContent(), acquisition.lead);
+  assert.equal(await clientSection.locator('h2').textContent(), 'Working across time zones');
+  assert.equal(await clientSection.locator('.lead').textContent(), acquisition.lead);
   assert.deepEqual(await clientSection.locator('article h3').allTextContents(), acquisition.pillars.map(p => p.name));
   assert.deepEqual(await clientSection.locator('.tagline').allTextContents(), acquisition.pillars.map(p => p.tagline));
   assert.deepEqual(await clientSection.locator('.detail p:last-child').allTextContents(), acquisition.pillars.map(p => p.copy));
   assert(await motionToggle.isHidden());
-  assert(await enterprise.evaluate(el => el.getAnimations({subtree:true}).length === 0));
-  const marketButtons = enterprise.locator('.markets button');
+  assert(await clientSection.evaluate(el => el.getAnimations({subtree:true}).length === 0));
+  const marketButtons = clientSection.locator('.markets button');
   assert.deepEqual(await marketButtons.locator('.name').allTextContents(), acquisition.markets.map(m => m.name));
-  assert(await enterprise.locator('.markets img').evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth > 0)), 'flags load');
+  assert(await clientSection.locator('.markets img').evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth > 0)), 'flags load');
   const localTime = (zone) => new Intl.DateTimeFormat('en-US', { timeZone:zone, hour:'numeric', minute:'2-digit' }).format(new Date()).replace(/\s/g,' ').toLowerCase();
   for (const [i, market] of acquisition.markets.entries()) {
     await marketButtons.nth(i).click();
     assert.equal(await marketButtons.nth(i).getAttribute('aria-pressed'), 'true');
-    assert.equal(await enterprise.locator('.markets [aria-pressed=true]').count(), 1);
-    assert.equal(await enterprise.locator('.readout strong').textContent(), market.name);
-    assert.equal(await enterprise.locator('.pin-label.market').textContent(), market.place);
-    assert.match(await enterprise.locator('.readout .where').textContent(), new RegExp(market.place));
-    const shown = await enterprise.locator('.readout .time').textContent(), before = localTime(market.zone);
+    assert.equal(await clientSection.locator('.markets [aria-pressed=true]').count(), 1);
+    assert.equal(await clientSection.locator('.readout strong').textContent(), market.name);
+    assert.equal(await clientSection.locator('.pin-label.market').textContent(), market.place);
+    assert.match(await clientSection.locator('.readout .where').textContent(), new RegExp(market.place));
+    const shown = await clientSection.locator('.readout .time').textContent(), before = localTime(market.zone);
     assert([before, localTime(market.zone)].includes(shown) || Math.abs(Date.parse('1 Jan 2020 '+shown) - Date.parse('1 Jan 2020 '+before)) <= 60000, market.name+' '+shown+' '+before);
     // Both ends of the route are drawn on the side of the globe that faces the visitor.
-    assert.deepEqual(await enterprise.locator('.pin-label').evaluateAll(tags => tags.map(t => t.style.opacity)), ['1','1'], market.name);
+    assert.deepEqual(await clientSection.locator('.pin-label').evaluateAll(tags => tags.map(t => t.style.opacity)), ['1','1'], market.name);
   }
   for (const [name, answers] of [['stakeholder', acquisition.stakeholders.map(s => s.agree)], ['model', acquisition.models.map(m => m.how)], ['review', acquisition.reviews.map(r => r.against)]]) {
     const inputs = clientSection.locator(`input[name=${name}]`);
@@ -298,8 +298,8 @@ try {
     await clientPage.setViewportSize({width, height:width>1024?850:800});
     const clientLayout = await clientSection.evaluate(el => ({
       pillarColumns: new Set(Array.from(el.querySelectorAll('.pillars article'), card => card.offsetTop)).size === (innerWidth <= 1060 ? 4 : 2),
-      cardsFit: [...el.querySelectorAll('article,.stage,.panel,.segments label,.people label,.queue li')].every(node => node.scrollWidth <= node.clientWidth + 1),
-      cardTargets: [...el.querySelectorAll('.segments label,.people label,[data-shuffle]')].every(node => node.offsetHeight >= 44),
+      cardsFit: [...el.querySelectorAll('article,.stage,.panel,.segments label,.people label,.queue li,.markets button,.readout')].every(node => node.scrollWidth <= node.clientWidth + 1),
+      cardTargets: [...el.querySelectorAll('.segments label,.people label,[data-shuffle],.markets button')].every(node => node.offsetHeight >= 44),
     }));
     const result = await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
@@ -311,10 +311,10 @@ try {
           const rect = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect();
           return el.scrollWidth <= el.clientWidth + 1 && rect.left >= parent.left - 1 && rect.right <= parent.right + 1;
         }),
-        enterpriseFits:[...document.querySelectorAll('#enterprise :is(.markets button,.readout,.cover)')].every(el =>
+        enterpriseFits:[...document.querySelectorAll('#enterprise .cover')].every(el =>
           el.scrollWidth <= el.clientWidth + 1),
         // Each target is at least 44 px tall.
-        enterpriseTargets:[...document.querySelectorAll('#enterprise :is(.markets button,.cover button)')].every(el => el.offsetHeight >= 44),
+        enterpriseTargets:[...document.querySelectorAll('#enterprise .cover button')].every(el => el.offsetHeight >= 44),
         nameFits:name.right<=innerWidth,
         toolsFit:[...document.querySelectorAll('.tool-group,.tool,.tool-name,.tool-note,.tag')].every(el => el.scrollWidth <= el.clientWidth+1),
         toolColumns: (box('.tool-group').left === box('.tool-group:nth-child(2)').left) === (innerWidth <= 720),
@@ -361,7 +361,7 @@ try {
         const expected = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
           + parseFloat(getComputedStyle(section).scrollMarginTop);
         const top = section.getBoundingClientRect().top;
-        const label = section.querySelector('.eyebrow').getBoundingClientRect();
+        const label = section.querySelector('.eyebrow, .cover').getBoundingClientRect();
         return Math.abs(top - expected) < 1 && label.top >= document.querySelector('.masthead').getBoundingClientRect().bottom;
       }, id);
     }

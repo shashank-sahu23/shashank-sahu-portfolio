@@ -12,7 +12,7 @@ import Skills from '../components/Skills.astro';
 import Experience from '../components/Experience.astro';
 import Contact from '../components/Contact.astro';
 import About from '../components/About.astro';
-import Acquisition from '../components/Acquisition.astro';
+import DeepDive from '../components/DeepDive.astro';
 import Stories from '../components/Stories.astro';
 import ClientMarquee from '../components/ClientMarquee.astro';
 import { experience, links, profile } from '../profile';
@@ -50,7 +50,10 @@ const person = {
 
   <About/>
 
-  <Acquisition/>
+  <section id="enterprise" class="wrap" aria-labelledby="enterprise-heading">
+    <h2 id="enterprise-heading" class="sr-only">Enterprise engagements</h2>
+    <DeepDive/>
+  </section>
 
   <Skills />
 
@@ -60,3 +63,7 @@ const person = {
 
   <Contact />
 </Base>
+
+<style>
+  #enterprise{scroll-margin-top:16px}
+</style>
