@@ -5,7 +5,7 @@ export const profile = {
   city: 'Indore',
   region: 'Madhya Pradesh',
   country: 'India',
-  description: 'I lead a business development team and help global clients build AI and software engineering teams through IT staffing and staff augmentation.',
+  description: 'My work spans enterprise sales, client relationships, IT staffing and staff augmentation.',
   email: 'sahushashank589@gmail.com',
   phone: '+91 7089088702',
   linkedin: 'https://www.linkedin.com/in/shashank-sahu-3421941b9/',
@@ -14,27 +14,27 @@ export const profile = {
   whatsapp: '917089088702', // Clear to use email and phone links only.
   portrait: { large: '/images/shashank-1536.webp', small: '/images/shashank-840.webp' },
   about: {
-    intro: 'I like helping teams turn a hiring request into a plan. I start by asking what they need to build and what’s getting in the way.',
+    intro: 'I enjoy helping clients work out whether they need a long-term hire or an extra engineer for the next release.',
     metrics: [
-      { value: '80+', label: 'Active C2C & C2H Roles' },
-      { value: '2.8+ Yrs', label: 'BD & Staffing Exp.' },
-      { value: 'Global', label: 'Multi-Region Delivery' },
+      { value: '80+', label: 'Open C2C & C2H Roles' },
+      { value: '2+ Years', label: 'Business Development' },
+      { value: 'Global', label: 'Client Accounts' },
     ],
     principles: [
       {
         icon: 'focus',
-        title: 'Role Clarity First',
-        copy: 'I work with hiring leads to define the scope, tech stack and start date before sourcing begins.',
+        title: 'Start with the work',
+        copy: 'I ask what the new hire will work on first and which skills they’ll need on day one.',
       },
       {
         icon: 'sync',
-        title: 'Vendor & Delivery Sync',
-        copy: 'I align recruiters and technical leads on SLAs and feedback from submission to closure.',
+        title: 'Share feedback',
+        copy: 'I share technical feedback with recruiters so they can refine the shortlist.',
       },
       {
         icon: 'global',
-        title: 'Post-Proposal Ownership',
-        copy: 'I follow up across time zones and use quarterly business reviews to plan staffing for additional teams.',
+        title: 'Stay involved',
+        copy: 'After a proposal goes out, I track open questions and tell the client when to expect an answer.',
       },
     ],
   },
@@ -52,60 +52,60 @@ export const clients = [
 export const capabilities = [
   {
     name: 'Team Leadership',
-    tagline: 'Aligning people, priorities and follow-through.',
-    copy: 'I lead Ancilar’s business development team and own vendor management. I set priorities with the team and make sure each client request has a clear next step.',
+    tagline: 'Setting priorities across accounts.',
+    copy: 'I help the team decide which opportunities to pursue, who will respond and when to follow up.',
     preview: 'leadership',
   },
   {
     name: 'Client Relationships',
-    tagline: 'Building relationships through clarity and consistency.',
-    copy: 'I manage multiple client accounts. I work with technology leaders and delivery teams to agree on scope and keep everyone informed as the proposal takes shape.',
+    tagline: 'Keeping clients informed.',
+    copy: 'When priorities shift, I check the impact with delivery leads and explain the options to the client.',
     preview: 'relationships',
   },
   {
     name: 'Staff Augmentation',
-    tagline: 'Connecting business requirements with the right talent.',
-    copy: 'I help clients choose between adding an engineer to an existing team and bringing in a dedicated team for AI-driven development. I coordinate staffing and support hiring when needed.',
+    tagline: 'Choosing the right team structure.',
+    copy: 'I help clients decide whether to add an engineer to their team or bring in a dedicated development team.',
     preview: 'staffing',
   },
   {
-    name: 'Pipeline & Proposal Velocity',
-    tagline: 'From hiring need to vetted shortlist.',
-    copy: 'I work across time zones with founders and CTOs to define the role, technical requirements and start date. I turn those details into a vendor brief and a proposal the client can review.',
+    name: 'Business Development & Proposals',
+    tagline: 'Qualifying new opportunities.',
+    copy: 'I research potential clients and ask about their goals, budget and timing before preparing a proposal with technical leads.',
     preview: 'proposal',
   },
   {
-    name: 'Ecosystem & Delivery Network',
-    tagline: 'Multi-channel sourcing & governance.',
-    copy: 'I coordinate vendors, check rate cards against MSAs and record decisions so each follow-up starts where the last conversation ended.',
+    name: 'Vendor Management',
+    tagline: 'Coordinating multiple suppliers.',
+    copy: 'I use the vendor management system to track submissions, interview feedback and outstanding decisions.',
     preview: 'network',
   },
 ] as const;
 
 export const enterprise = {
-  lead: 'I work with global businesses, startups, IT companies, and enterprises to help them scale their technology capabilities through AI-driven solutions, software engineering, and flexible development engagement models. I collaborate with founders, CTOs, technology leaders, and decision-makers to understand business challenges and deliver the right AI and engineering capabilities.',
+  lead: 'I work with founders and CTOs to define the scope of AI and software engineering projects. For enterprise clients, I coordinate the commercial and staffing decisions that span several departments.',
   markets: ['USA', 'UK', 'Europe', 'Canada', 'Australia', 'Middle East', 'South Africa', 'APAC'],
-  focus: 'My focus is on building long-term global technology partnerships and helping businesses accelerate innovation through AI and engineering.',
+  focus: 'Before work begins, clients should know who’s responsible, what the engagement costs and how we’ll review progress.',
   cards: [
     {
       icon: 'people',
-      title: 'Executive & Buying-Committee Alignment',
-      copy: 'I bring founders, CTOs, VPs of Engineering and talent acquisition leads together with procurement and IT security early to agree on scope, budgets and timelines.',
+      title: 'Buying decisions',
+      copy: 'I bring engineering, talent acquisition, procurement and IT security into early discussions about budget, timing and approvals.',
     },
     {
       icon: 'layers',
-      title: 'Engagement & Delivery Models',
-      copy: 'I match staff augmentation, dedicated pods and AI-enabled engineering teams to delivery milestones. I also help clients choose between contract, corp-to-corp (C2C) and contract-to-hire (C2H) arrangements.',
+      title: 'Engagement models',
+      copy: 'I help clients compare contract, corp-to-corp (C2C) and contract-to-hire (C2H) options against project milestones.',
     },
     {
       icon: 'governance',
-      title: 'Commercial, VMS & Compliance Governance',
-      copy: 'I coordinate multiple vendors in the VMS, check rate cards against master service agreements (MSAs) and verify invoices. Agreed SLAs guide my follow-up from candidate submission to interview.',
+      title: 'Commercial terms & compliance',
+      copy: 'I check rate cards and invoices against master service agreements and track submissions against agreed service levels.',
     },
     {
       icon: 'network',
-      title: 'Cross-Border Account Expansion',
-      copy: 'I coordinate discovery calls and handoffs across time zones. In quarterly business reviews (QBRs), I look for ways to extend a working partnership from one business unit to adjacent teams.',
+      title: 'Cross-border accounts',
+      copy: 'I coordinate handoffs across time zones and use quarterly business reviews to identify staffing needs in other business units.',
     },
   ],
 } as const;
@@ -191,10 +191,10 @@ export const experience = [
     logo: '/logos/ancilar-mark.svg', // Header SVG, see public/licenses/brand-marks.txt
     dates: 'Mar 2026 – Present',
     details: [
-      'I lead the team and manage the full vendor relationship, from discussing a new staffing need to coordinating responses with clients and internal teams.',
-      'Across my accounts, I coordinate discovery calls, proposals and next steps. I also support hiring and help shape how we run staff augmentation.',
+      'I lead the business development team, oversee vendor relationships and manage multiple client accounts.',
+      'I forecast the sales pipeline, negotiate commercial terms and help set up staff augmentation processes. I also support hiring when needed.',
     ],
-    note: 'Company locations include Indore, India and Dubai, UAE.',
+    note: 'Company offices in Indore, India and Dubai, UAE.',
   },
   {
     role: 'Business Development Executive',
@@ -203,8 +203,8 @@ export const experience = [
     logo: '/logos/bestpeers-mark.webp', // Official site icon, see public/licenses/brand-marks.txt
     dates: 'Aug 2024 – Mar 2026',
     details: [
-      'I prospected for IT services, staffing and staff augmentation in the US and worked with clients in India. I researched target accounts, ran LinkedIn and email campaigns, and qualified new leads.',
-      'I tracked opportunities in the sales pipeline and worked with technical and delivery teams to turn client requirements into proposals.',
+      'I pursued new IT services and staffing opportunities in the US and worked with clients in India.',
+      'I ran LinkedIn and email campaigns, qualified leads, tracked opportunities in the CRM and prepared proposals with technical and delivery teams.',
     ],
   },
 ];
@@ -216,8 +216,8 @@ export const event = {
   location: 'Bengaluru, India',
   url: 'https://www.bengalurutechsummit.com/',
   text: [
-    'Ahead of the summit, Ancilar invited companies to bring me three details about a hiring need — the role, the tech stack and the start date.',
-    'I represented Ancilar Technologies in Bengaluru and met prospective clients and industry professionals. What I value about meeting in person is the chance to ask what’s behind a job description. What is the team building? Where could an extra engineer make the biggest difference?',
+    'I represented Ancilar Technologies at the summit and met prospective clients and industry professionals.',
+    'What I valued most was hearing what teams were building and asking where an extra engineer could make a difference.',
   ],
   photos: [
     { src: '/images/summit.webp', height: 863, caption: 'Opening ceremony', alt: 'Dignitaries on stage at the inauguration of Bengaluru Tech Summit 2026' },
@@ -319,14 +319,14 @@ export const summitTakeaways = [
 
 export const stories = [
   {
-    title: 'Turning a hiring request into a staffing plan',
+    title: 'Briefing vendors on an engineering role',
     tag: 'Ancilar Technologies',
-    body: 'When a client needs an engineer, I start with the work that person will take on. I ask which skills are essential, when the work needs to start and how the engineer will fit into the existing team. I use those answers to brief vendors and internal teams, then bring the options back to the client in a proposal.',
+    body: 'When a client needs an engineer, I turn the first assignment, essential skills and start date into a brief for vendors. I use their responses to show the client which options fit the project.',
   },
   {
-    title: 'Keeping a conversation moving across teams',
+    title: 'Starting conversations with US prospects',
     tag: 'BestPeers Infosystem',
-    body: 'Prospecting in the US started with research into a company and the people responsible for its technology decisions. I tailored my email and LinkedIn outreach to the account. Once a prospect shared a need, I qualified it, recorded our next step and brought in technical and delivery colleagues to shape the proposal.',
+    body: 'I researched each US account and tailored my outreach to its technology decision-makers. When a prospect shared a need, I recorded the next step and worked with technical colleagues on a proposal.',
   },
 ];
 
