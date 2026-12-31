@@ -13,18 +13,17 @@ import Sheet from '@lucide/astro/icons/sheet';
 import Workflow from '@lucide/astro/icons/workflow';
 import Toolkit from '../components/Toolkit.astro';
 import ContactLinks from '../components/ContactLinks.astro';
-import Enterprise from '../components/Enterprise.astro';
 import Base from '../layouts/Base.astro';
 import Portrait from '../components/Portrait.astro';
 import LinkedIn from '../components/LinkedIn.astro';
 import About from '../components/About.astro';
-import Expertise from '../components/Expertise.astro';
+import Acquisition from '../components/Acquisition.astro';
 import Stories from '../components/Stories.astro';
 import Laurel from '../components/Laurel.astro';
 import PhotoThumbnail from '../components/PhotoThumbnail.astro';
 import PhotoGroup from '../components/PhotoGroup.astro';
 import ClientMarquee from '../components/ClientMarquee.astro';
-import { capabilities, credentials, experience, links, profile, recognition, skills } from '../profile';
+import { credentials, experience, links, profile, recognition, skills } from '../profile';
 
 const title = profile.name + ' — Business Development & IT Staffing';
 const meta = profile.role + ' in ' + profile.city + ', ' + profile.country + '. ' + profile.description;
@@ -60,9 +59,7 @@ const awardName = recognition.title.replace(/ Award$/, '');
 
   <About/>
 
-  <Expertise items={capabilities} />
-
-  <Enterprise/>
+  <Acquisition/>
 
   <section id="skills" class="skills section-pad" aria-labelledby="skills-heading">
     <div class="wrap">

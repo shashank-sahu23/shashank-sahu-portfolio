@@ -1,0 +1,244 @@
+---
+// Working miniatures for the four pillars. The choices are native radio buttons, so they work with the
+// keyboard and without JavaScript. All of the text comes from src/profile.ts.
+import Check from '@lucide/astro/icons/check';
+import ArrowDownUp from '@lucide/astro/icons/arrow-down-up';
+import Avatar from './Avatar.astro';
+import { acquisition } from '../profile';
+
+interface Props { kind: typeof acquisition.pillars[number]['kind'] }
+const { kind } = Astro.props;
+const { queue, stakeholders, models, reviews } = acquisition;
+---
+<div class:list={['stage', kind]}>
+  {kind === 'leadership' && (
+    <div class="panel queue">
+      <div class="bar">
+        <p class="title">Priority queue <span class="sample">Sample</span></p>
+        <button type="button" data-shuffle><ArrowDownUp size={15}/>Reprioritise</button>
+      </div>
+      <ol>
+        {queue.map(({ role, model, state }, i) => (
+          <li><span class="what">{role} <span class="model">{model}</span></span><span class={'pill p' + i}><i></i>{state}</span></li>
+        ))}
+      </ol>
+    </div>
+  )}
+
+  {kind === 'relationships' && (
+    <fieldset class="sync">
+      <legend class="sr-only">Choose a stakeholder to see what they ask</legend>
+      <div class="people">
+        {stakeholders.map(({ team }, i) => (
+          <label><input type="radio" name="stakeholder" checked={i === 0}/><Avatar index={i}/><span>{team}</span></label>
+        ))}
+      </div>
+      <div class="panel call">
+        <p class="title"><i class="live"></i>Stakeholder sync
+          <span class="voice" aria-hidden="true">{[7,13,20,10,17,8,14,6].map((n,i) => <i style={`height:${n}px;--i:${i}`}></i>)}</span>
+        </p>
+        <div class="turns">
+          {stakeholders.map(({ team, asks, agree }) => (
+            <div class="turn">
+              <p class="asks"><span class="sr-only">{team} asks: </span>{asks}</p>
+              <p class="agree"><span class="tick"><Check/></span><span>Agreed early<b>{agree}</b></span></p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </fieldset>
+  )}
+
+  {kind === 'staffing' && (
+    <fieldset class="model-picker">
+      <legend class="sr-only">Compare engagement models</legend>
+      <div class="segments">
+        {models.map(({ short }, i) => <label><input type="radio" name="model" checked={i === 0}/><span>{short}</span></label>)}
+      </div>
+      <div class="floor" aria-hidden="true">
+        <div class="zone"><span>Supplier</span></div>
+        <div class="zone client"><span>Your team</span></div>
+        <i class="slot"></i><i class="contract"></i>
+        <div class="crew">{[0,1,2,3].map(i => <span class="person" style={`--i:${i}`}><Avatar index={i}/></span>)}</div>
+      </div>
+      <div class="turns">
+        {models.map(({ name, how, fit }) => (
+          <div class="turn"><p><b>{name}.</b> {how}</p><p><b>Suits:</b> {fit}</p></div>
+        ))}
+      </div>
+    </fieldset>
+  )}
+
+  {kind === 'governance' && (
+    <fieldset class="panel review">
+      <legend class="sr-only">Choose a review to see what it covers</legend>
+      <p class="title">Review cadence</p>
+      <div class="segments">
+        {reviews.map(({ when }, i) => <label><input type="radio" name="review" checked={i === 0}/><span>{when}</span></label>)}
+      </div>
+      <div class="turns">
+        {reviews.map(({ against, items }) => (
+          <div class="turn">
+            <p class="against">{against}</p>
+            <ul>{items.map((item, i) => <li style={`--i:${i}`}><span class="tick"><Check/></span>{item}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  )}
+</div>
+
+<style>
+  .stage{
+    position:relative;container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;justify-items:center;min-height:330px;
+    padding:clamp(18px,2vw,30px);border-radius:24px;font-family:var(--ui);color:#1c1c20;
+    background:radial-gradient(120% 110% at 15% 0%,#ffffffb8,transparent 60%),var(--tint)
+  }
+  .leadership{--tint:#ffe2d5;--deep:#a9350b}
+  .relationships{--tint:#dbe9ff;--deep:#1c4fae}
+  .staffing{--tint:#d8f2e6;--deep:#07593b}
+  .governance{--tint:#eae0fd;--deep:#5b38a0}
+  fieldset{border:0;margin:0;padding:0;min-width:0;width:100%}
+  p,li{margin:0;font:500 15px/1.45 var(--ui);letter-spacing:-.018em;color:#33363f}
+  b{font-weight:700;color:#1c1c20}
+  .panel{
+    width:100%;max-width:440px;padding:clamp(16px,1.5vw,22px);border-radius:22px;
+    background:linear-gradient(150deg,#ffffffeb,#ffffffb0);border:1px solid #fff;
+    box-shadow:0 26px 44px -30px color-mix(in srgb,var(--deep) 60%,transparent)
+  }
+  .bar,.title{display:flex;align-items:center;gap:10px}
+  .bar{justify-content:space-between;margin-bottom:12px}
+  .title{font-weight:700;font-size:16px;letter-spacing:-.035em;color:#1c1c20}
+  .sample{padding:3px 8px;border-radius:8px;font-size:12px;font-weight:600;letter-spacing:-.01em;color:#5c4a42;background:#f6e7df}
+  .tick{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;color:#fff;background:#0b7a53}
+  .tick :global(svg){width:13px;height:13px;stroke-width:3.2}
+
+  /* Radio buttons: the input covers its label, so the whole label is the target. */
+  label{position:relative;display:flex;align-items:center;cursor:pointer}
+  input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  label:has(:focus-visible){outline:3px solid #b0390a;outline-offset:2px}
+  .segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--deep) 11%,#ffffffb8)}
+  .segments label{justify-content:center;min-height:44px;padding:4px 6px;border-radius:12px;text-align:center;font:650 14px/1.2 var(--ui);letter-spacing:-.025em;color:#33363f}
+  .segments label:hover{background:#ffffff8c}
+  .segments label:has(:checked){color:#fff;background:var(--deep)}
+
+  /* Every answer shares one grid cell, so the card never changes height. */
+  .turns{display:grid}
+  .turn{grid-area:1/1;visibility:hidden;opacity:0}
+  fieldset:has(label:nth-child(1) :checked) .turn:nth-child(1),
+  fieldset:has(label:nth-child(2) :checked) .turn:nth-child(2),
+  fieldset:has(label:nth-child(3) :checked) .turn:nth-child(3),
+  fieldset:has(label:nth-child(4) :checked) .turn:nth-child(4){visibility:visible;opacity:1}
+
+  .queue button{
+    display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border-radius:14px;
+    font:650 14px/1 var(--ui);letter-spacing:-.025em;color:#fff;background:#b83a0a;box-shadow:0 10px 18px -10px #b83a0a
+  }
+  .queue button:hover{background:#9c2f06}
+  button:focus-visible{outline:3px solid #7a2404;outline-offset:3px;border-radius:14px}
+  ol{display:grid;gap:7px;margin:0;padding:0;list-style:none;counter-reset:rank}
+  ol li{
+    counter-increment:rank;display:flex;align-items:center;gap:11px;padding:12px;border-radius:15px;
+    background:#fff;box-shadow:0 1px 2px #40261a14,0 0 0 1px #40261a0a
+  }
+  ol li::before{content:counter(rank);width:1.1em;font-weight:700;color:var(--deep);font-variant-numeric:tabular-nums}
+  .what{font-weight:650;color:#1c1c20}
+  .model{margin-left:3px;font-weight:500;color:#5b5f6a}
+  .pill{display:inline-flex;align-items:center;gap:7px;margin-left:auto;padding:5px 10px;border-radius:20px;font-size:13px;font-weight:620;white-space:nowrap}
+  .pill i{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .p0{color:#07593b;background:#d4f5e6}
+  .p1{color:#8a3408;background:#ffe9d6}
+  .p2{color:#1c4fae;background:#e0ebff}
+
+  .sync{display:grid;grid-template-columns:minmax(170px,.72fr) 1fr;gap:clamp(14px,1.8vw,26px);align-items:center}
+  .people{display:grid;gap:6px}
+  .people label{gap:11px;padding:7px 14px 7px 8px;border-radius:40px;font:620 15px/1.2 var(--ui);letter-spacing:-.03em;color:#2c3a56}
+  .people label:hover{background:#ffffff80}
+  .people label:has(:checked){color:#fff;background:var(--deep);box-shadow:0 14px 22px -14px #1c4faecc}
+  .people :global(svg){width:38px;height:38px;border:2px solid #fff;border-radius:50%}
+  .call{max-width:none}
+  .live{width:9px;height:9px;border-radius:50%;background:#12a873;box-shadow:0 0 0 4px #12a87326}
+  .voice{display:flex;align-items:center;gap:3px;height:20px;margin-left:auto}
+  .voice i{width:3px;border-radius:3px;background:#3a77dd}
+  .asks{margin:16px 0 18px;font-size:clamp(20px,1.75vw,26px);font-weight:650;line-height:1.24;letter-spacing:-.045em;color:#152547;text-wrap:balance}
+  .agree{display:flex;align-items:flex-start;gap:11px;padding-top:14px;border-top:1px solid #1c4fae26;font-size:14.5px}
+  .agree b{display:block;font-size:15.5px}
+
+  /* People move between the supplier and the client team as the model changes. */
+  .model-picker{display:grid;gap:14px}
+  .floor{--face:52px;--step:54px;--pod:46px;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;height:148px}
+  .zone{position:relative;padding:10px 14px;border-radius:18px;background:#ffffff73;border:1.5px dashed #0b7a5359}
+  .zone.client{background:#ffffffd9;border:1.5px solid #fff}
+  .zone span{font-size:13.5px;font-weight:650;letter-spacing:-.02em;color:#2b5445}
+  .crew{position:absolute;inset:0}
+  .person{
+    position:absolute;left:calc(14px + var(--i) * var(--step));bottom:18px;width:var(--face);height:var(--face);
+    border-radius:50%;border:3px solid #8fcdb4;background:#fff
+  }
+  .person :global(svg){width:100%;height:100%;border-radius:50%}
+  .slot{position:absolute;left:14px;bottom:18px;width:var(--face);height:var(--face);border-radius:50%;border:2px dashed #0b7a5380}
+  .contract{position:absolute;left:calc(16px + 3 * var(--step) + var(--face));right:calc(50% - 22px);bottom:calc(17px + var(--face)/2);border-top:2px dashed #0b7a53;opacity:0}
+  .model-picker:has(label:nth-child(-n+2) :checked) .person:nth-child(1){left:calc(50% + 22px)}
+  .model-picker:has(label:nth-child(1) :checked) .contract{opacity:1}
+  .model-picker:has(label:nth-child(2) :checked) .person:nth-child(1){border-color:#f95716}
+  .model-picker:has(label:nth-child(3) :checked) .person{left:calc(50% + 18px + var(--i) * var(--pod));border-color:#0b7a53}
+  .model-picker:has(label:nth-child(3) :checked) .slot{opacity:0}
+  .model-picker .turn p{font-size:15.5px}
+  .model-picker .turn p+p{margin-top:5px}
+
+  .review .segments{grid-template-columns:1.3fr 1fr 1fr;margin:13px 0 15px}
+  .against{margin-bottom:11px;font-weight:600}
+  .review ul{display:grid;gap:7px;padding:0;list-style:none}
+  .review li{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:13px;font-weight:620;color:#1c1c20;background:#fff;box-shadow:0 0 0 1px #5b38a012}
+  .review .tick{background:var(--deep)}
+
+  @container(max-width:560px){
+    .sync{grid-template-columns:100%}
+    .people{grid-template-columns:1fr 1fr}
+    .floor{--face:36px;--step:38px;--pod:30px;height:112px}
+  }
+  @container(max-width:400px){
+    .people label{gap:8px;font-size:13.5px;padding:5px 8px 5px 5px}
+    .people :global(svg){width:34px;height:34px}
+    .segments label{font-size:13.5px}
+    .floor{--face:30px;--step:32px;--pod:24px;height:104px}
+    .zone{padding:8px 11px}
+    .queue button{padding-inline:12px}
+    ol li{gap:8px;padding:11px 10px}
+    .pill{padding:5px 8px;font-size:12.5px}
+    .what{font-size:14.5px;line-height:1.3}
+    .sample{display:none}
+  }
+  @container(max-width:300px){
+    .title{font-size:15px}
+    .queue button{padding-inline:11px;font-size:13.5px}
+    .queue button :global(svg){display:none}
+    .queue li{flex-wrap:wrap;gap:6px 8px}
+    .what{flex:1 0 70%}
+    .pill{margin-left:calc(1.1em + 10px)}
+    .people label{gap:6px;font-size:13px}
+    .people :global(svg){width:30px;height:30px}
+    .people label{min-height:44px}
+    .segments label{padding-inline:2px;font-size:12.5px}
+    .floor{--step:22px;--pod:20px}
+  }
+  @media(max-width:720px){.stage{min-height:0;padding:14px;border-radius:21px}}
+
+  @media(prefers-reduced-motion:no-preference){
+    .stage *{animation-play-state:var(--running)!important}
+    .turn{transition:opacity .32s,visibility .32s}
+    .segments label,.people label{transition:background-color .28s,color .28s}
+    .person{transition:left .75s var(--smooth) calc(var(--i) * 55ms),border-color .4s .5s}
+    .contract,.slot{transition:opacity .35s .45s}
+    .pill i{animation:blink 2.4s ease-in-out infinite}
+    .live{animation:pulse 2.2s ease-out infinite}
+    .voice i{animation:speak 1.35s ease-in-out calc(var(--i) * -.22s) infinite}
+    .review:has(label:nth-child(1) :checked) .turn:nth-child(1) .tick,
+    .review:has(label:nth-child(2) :checked) .turn:nth-child(2) .tick,
+    .review:has(label:nth-child(3) :checked) .turn:nth-child(3) .tick{animation:tick .45s var(--smooth) calc(.12s + var(--i) * .13s) backwards;animation-play-state:running!important}
+    @keyframes blink{50%{opacity:.35}}
+    @keyframes pulse{0%{box-shadow:0 0 0 0 #12a87373}80%,100%{box-shadow:0 0 0 9px #12a87300}}
+    @keyframes speak{50%{transform:scaleY(.35)}}
+    @keyframes tick{from{scale:0}}
+  }
+</style>

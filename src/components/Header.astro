@@ -7,7 +7,7 @@ import { profile } from '../profile';
 const { home = true } = Astro.props;
 const firstName = profile.name.split(' ')[0];
 const base = home ? '' : '/';
-const sections = ['Home', 'About', 'Expertise', 'Enterprise', 'Experience', 'Stories'];
+const sections = ['Home', 'About', 'Enterprise', 'Experience', 'Stories'];
 ---
 <a href="#main" class="skip">Skip to content</a>
 <header class="masthead">

@@ -34,6 +34,11 @@ for (const { source, output } of pages) {
       const css=readFileSync('dist'+path,'utf8').replace(/url\(["']?(\/[^"')]+)["']?\)/g,(__,u)=>'url('+embed(u)+')');
       return '<style>'+css+'</style>';
     })
+    .replace(/<script type="module" src="(\/[^"]+\.js)"><\/script>/g, (_,path)=>{
+      const js=readFileSync('dist'+path,'utf8');
+      assert(!/\b(?:from|import)\s*\(?["']/.test(js),'Script '+path+' depends on another file');
+      return '<script type="module">'+js.replaceAll('</script','<\\/script')+'</script>';
+    })
     .replace(/ srcset="[^"]+" sizes="[^"]+"/g,'')
     .replace(/src="(\/[^"]+)"/g,(_,path)=>'src="'+embed(path)+'"')
     .replace(/"src":"(\/[^"]+)"/g,(_,path)=>'"src":"'+embed(path)+'"') // photo viewer data

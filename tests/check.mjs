@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { clients, profile, links, event, experience, enterprise, capabilities, tools, recognition, summitGallery } from '../src/profile.ts';
+import { clients, profile, links, event, experience, acquisition, feedback, tools, recognition, summitGallery } from '../src/profile.ts';
 
 const origin = process.env.TEST_URL || 'http://127.0.0.1:3000';
 const executablePath = process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
@@ -14,6 +14,8 @@ const watch = page => {
   page.on('response', r => {if (r.status() >= 400) errors.push(r.status()+' '+r.url())});
   page.setDefaultTimeout(12000);
 };
+// Media query listeners run on the next frame after the viewport or a preference changes.
+const settle = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
 const audit = async (page, label) => {
   const report = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
   for(const violation of report.violations)errors.push({label,id:violation.id,nodes:violation.nodes.map(n=>[n.target,n.failureSummary])});
@@ -162,39 +164,84 @@ try {
   assert.deepEqual(await about.locator('article h3').allTextContents(), profile.about.principles.map(p => p.title));
   assert.equal(await about.locator('img, picture, video').count(), 0);
   assert(await about.evaluate(el => el.getAnimations({subtree:true}).length === 0));
-  const expertise = page.locator('#expertise');
-  const previews = expertise.locator('.stage');
-  const motionToggle = expertise.getByRole('button', { includeHidden: true });
-  assert.equal(await previews.count(),5);
-  assert.deepEqual(await expertise.locator('article h3').allTextContents(), capabilities.map(c => c.name));
-  assert.deepEqual(await expertise.locator('.tagline').allTextContents(), capabilities.map(c => c.tagline));
-  assert.deepEqual(await expertise.locator('.detail p:last-child').allTextContents(), capabilities.map(c => c.copy));
-  assert.equal(await previews.locator('a,button,input,[tabindex]').count(),0);
+  // Global Enterprise & IT Acquisition: globe, markets, pillars and deep dive.
+  const enterprise = page.locator('#enterprise');
+  const motionToggle = enterprise.locator('.motion-toggle');
+  const visibleText = (locator) => locator.evaluateAll(els => els.filter(el => getComputedStyle(el).visibility === 'visible').map(el => el.textContent.trim()));
+  assert.equal(await enterprise.locator('h2').textContent(), 'Global Enterprise & IT Acquisition');
+  assert.equal(await enterprise.locator('.lead').textContent(), acquisition.lead);
+  assert.deepEqual(await enterprise.locator('article h3').allTextContents(), acquisition.pillars.map(p => p.name));
+  assert.deepEqual(await enterprise.locator('.tagline').allTextContents(), acquisition.pillars.map(p => p.tagline));
+  assert.deepEqual(await enterprise.locator('.detail p:last-child').allTextContents(), acquisition.pillars.map(p => p.copy));
   assert(await motionToggle.isHidden());
-  assert(await expertise.evaluate(el => el.getAnimations({subtree:true}).length === 0));
+  assert(await enterprise.evaluate(el => el.getAnimations({subtree:true}).length === 0));
+  const marketButtons = enterprise.locator('.markets button');
+  assert.deepEqual(await marketButtons.locator('.name').allTextContents(), acquisition.markets.map(m => m.name));
+  assert(await enterprise.locator('.markets img').evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth > 0)), 'flags load');
+  const localTime = (zone) => new Intl.DateTimeFormat('en-US', { timeZone:zone, hour:'numeric', minute:'2-digit' }).format(new Date()).replace(/\s/g,' ').toLowerCase();
+  for (const [i, market] of acquisition.markets.entries()) {
+    await marketButtons.nth(i).click();
+    assert.equal(await marketButtons.nth(i).getAttribute('aria-pressed'), 'true');
+    assert.equal(await enterprise.locator('.markets [aria-pressed=true]').count(), 1);
+    assert.equal(await enterprise.locator('.readout strong').textContent(), market.name);
+    assert.equal(await enterprise.locator('.pin-label.market').textContent(), market.place);
+    assert.match(await enterprise.locator('.readout .where').textContent(), new RegExp(market.place));
+    const shown = await enterprise.locator('.readout .time').textContent(), before = localTime(market.zone);
+    assert([before, localTime(market.zone)].includes(shown) || Math.abs(Date.parse('1 Jan 2020 '+shown) - Date.parse('1 Jan 2020 '+before)) <= 60000, market.name+' '+shown+' '+before);
+    // Both ends of the route are drawn on the side of the globe that faces the visitor.
+    assert.deepEqual(await enterprise.locator('.pin-label').evaluateAll(tags => tags.map(t => t.style.opacity)), ['1','1'], market.name);
+  }
+  for (const [name, answers] of [['stakeholder', acquisition.stakeholders.map(s => s.agree)], ['model', acquisition.models.map(m => m.how)], ['review', acquisition.reviews.map(r => r.against)]]) {
+    const inputs = enterprise.locator(`input[name=${name}]`);
+    const turns = enterprise.locator(`fieldset:has(input[name=${name}]) .turn`);
+    await inputs.first().focus();
+    for (const [i, answer] of answers.entries()) {
+      if (i) await page.keyboard.press('ArrowDown');
+      assert(await inputs.nth(i).isChecked());
+      const shown = await visibleText(turns);
+      assert.equal(shown.length, 1);
+      assert(shown[0].includes(answer), answer);
+    }
+  }
+  const order = () => enterprise.locator('.queue .what').evaluateAll(els => els.map(el => el.firstChild.textContent.trim()));
+  const roles = acquisition.queue.map(q => q.role);
+  assert.deepEqual(await order(), roles);
+  await enterprise.getByRole('button', { name:'Reprioritise' }).click();
+  assert.deepEqual(await order(), [roles.at(-1), ...roles.slice(0,-1)]);
+
+  const dive = page.locator('#deep-dive');
+  const diveContent = dive.locator('.content');
+  assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0), 'the deep dive starts closed');
+  await dive.getByRole('button', { name:'Open the deep dive' }).press('Enter');
+  const closeDive = dive.getByRole('button', { name:'Close the deep dive' });
+  assert.equal(await closeDive.getAttribute('aria-expanded'), 'true');
+  assert(await diveContent.evaluate(el => !el.inert && el.offsetHeight > 300));
+  assert.deepEqual(await dive.locator('.case h4').allTextContents(), acquisition.highlights.map(h => h.title));
+  assert.deepEqual(await dive.locator('ol h4').allTextContents(), acquisition.growth.map(g => g.step));
+  assert.equal(await dive.locator('figure').count(), feedback.length);
+  assert.equal(await dive.locator('.enquire').getAttribute('href'), links.business);
+  await closeDive.press('Space');
+  assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0));
+
   await page.setViewportSize({width:1440,height:1500});
-  await expertise.evaluate(el => el.scrollIntoView());
+  await enterprise.locator('.pillars').evaluate(el => el.scrollIntoView());
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.waitForFunction(() => document.querySelectorAll('#expertise .visible').length === 5);
   await motionToggle.waitFor({state:'visible'});
-  const playing = () => previews.evaluateAll(els => els.map(el =>
-    el.getAnimations({subtree:true}).some(a => a instanceof CSSAnimation && a.playState === 'running')));
-  assert.deepEqual(await playing(), [true,true,true,true,true]);
+  await page.waitForFunction(() => document.querySelectorAll('#enterprise article.visible').length === 4);
+  const running = () => enterprise.evaluate(el => el.getAnimations({subtree:true}).filter(a => a instanceof CSSAnimation && a.effect.getTiming().iterations === Infinity && a.playState === 'running').length);
+  assert(await running() > 8);
   await motionToggle.focus();
   await page.keyboard.press('Space');
-  assert.deepEqual(await playing(), [false,false,false,false,false]);
+  assert.equal(await running(), 0);
+  assert.equal(await motionToggle.innerText(), 'Resume motion');
   await page.keyboard.press('Enter');
-  assert.deepEqual(await playing(), [true,true,true,true,true]);
+  assert(await running() > 0);
   await page.emulateMedia({reducedMotion:'reduce'});
   await motionToggle.waitFor({state:'hidden'});
-  assert.deepEqual(await playing(), [false,false,false,false,false]);
+  await settle(page);
+  assert.equal(await running(), 0);
   await page.evaluate(() => window.scrollTo(0,0));
-  const markets = page.locator('#enterprise');
-  assert.equal(await markets.locator('h2').textContent(), 'Enterprise clients & global IT acquisition');
-  assert.equal(await markets.locator('.enterprise-lead').textContent(), enterprise.lead);
-  assert.deepEqual(await markets.locator('.markets li').allTextContents(), enterprise.markets);
-  assert.deepEqual(await markets.locator('article h3').allTextContents(), enterprise.cards.map(card => card.title));
-  assert.equal(await markets.locator('blockquote p').textContent(), enterprise.focus);
+  console.log('Globe, market times, pillar controls, deep dive and motion preferences passed.');
   assert.deepEqual(await page.locator('.skill-index').allTextContents(), ['01','02','03','04','05']);
   assert.equal(await page.locator('.skill-wide h3').textContent(), 'Enterprise & Global Acquisition');
   assert.equal(await page.locator('.skill-wide strong').textContent(), 'AI-Driven Engineering & Acquisition');
@@ -230,7 +277,7 @@ try {
   assert.equal(await motion.getAttribute('aria-label'), 'Pause signal animation');
   await page.emulateMedia({reducedMotion:'reduce'});
   await motion.waitFor({state:'hidden'});
-  console.log('Employer links, Expertise images, skills and tools passed.');
+  console.log('Employer links, skills and tools passed.');
 
   const widths = [320,360,375,390,414,480,600,720,721,768,840,841,912,950,1024,1140,1200,1280,1366,1440,1536,1920,2560];
   for (const width of widths) {
@@ -245,10 +292,11 @@ try {
           const rect = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect();
           return el.scrollWidth <= el.clientWidth + 1 && rect.left >= parent.left - 1 && rect.right <= parent.right + 1;
         }),
-        expertiseFits:[...document.querySelectorAll('#expertise article')].every(a =>
-          a.scrollWidth <= a.clientWidth + 1 && a.offsetHeight > a.querySelector('.stage').offsetHeight),
-        expertiseColumns: new Set(Array.from(document.querySelectorAll('#expertise article'), el => el.offsetTop)).size ===
-          (innerWidth <= 720 ? 5 : innerWidth <= 1060 ? 3 : 2),
+        enterpriseFits:[...document.querySelectorAll('#enterprise :is(article,.stage,.panel,.segments label,.people label,.queue li,.markets button,.readout,.cover)')].every(el =>
+          el.scrollWidth <= el.clientWidth + 1),
+        pillarColumns: new Set(Array.from(document.querySelectorAll('#enterprise article'), el => el.offsetTop)).size === (innerWidth <= 1060 ? 4 : 2),
+        // Each target is at least 44 px tall.
+        enterpriseTargets:[...document.querySelectorAll('#enterprise :is(.markets button,.segments label,.people label,[data-shuffle],.cover button)')].every(el => el.offsetHeight >= 44),
         nameFits:name.right<=innerWidth,
         toolsFit:[...document.querySelectorAll('.tool-group,.tool,.tool-name,.tool-note,.tag')].every(el => el.scrollWidth <= el.clientWidth+1),
         toolColumns: (box('.tool-group').left === box('.tool-group:nth-child(2)').left) === (innerWidth <= 720),
@@ -269,6 +317,7 @@ try {
   console.log('Viewport checks completed from 320 to 2560 px.');
   for (const width of [1440,390]) {
     await page.setViewportSize({width, height:880});
+    await settle(page); // Crossing the menu breakpoint closes the menu.
     const toggle=page.locator('.menu-toggle');
     const nav=page.locator('#navigation');
     const small=width<=840;
@@ -283,7 +332,7 @@ try {
       assert(!await nav.isVisible());
       assert(await toggle.evaluate(el=>el===document.activeElement));
     }
-    for(const id of ['about','expertise','enterprise','experience','stories']) {
+    for(const id of ['about','enterprise','experience','stories']) {
       if(small)await toggle.click();
       await nav.locator('[href="#'+id+'"]').click();
       await page.waitForURL('**/#'+id);
@@ -297,6 +346,9 @@ try {
         return Math.abs(top - expected) < 1 && label.top >= document.querySelector('.masthead').getBoundingClientRect().bottom;
       }, id);
     }
+    // Links to the former Expertise section arrive at the merged one.
+    await page.goto(origin+'/#expertise');
+    assert(await page.evaluate(() => Math.abs(document.getElementById('expertise').getBoundingClientRect().top - document.getElementById('enterprise').getBoundingClientRect().top) < 1));
     if(event.photos.length>1) {
       for(const [label,i] of [['Next',1],['Previous',0]]) {
         await page.getByRole('button',{name:label+' event photo'}).click();
@@ -318,8 +370,10 @@ try {
     // The award opens from both the button and the photograph.
     await viewPhoto(page, page.getByRole('button', { name: 'View Award', exact: true }), recognition.photos[0], '', 'Escape');
     await viewPhoto(page, page.locator('.award-photo'), recognition.photos[0], '', 'button');
+    await page.locator('#deep-dive button').click();
     await page.evaluate(()=>window.scrollTo(0,0));
     await audit(page, 'home '+width);
+    await page.locator('#deep-dive button').click();
     console.log('Interactions, award viewer and automated accessibility audit finished at '+width+' px.');
   }
 
