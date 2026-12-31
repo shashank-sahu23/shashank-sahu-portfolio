@@ -1,73 +1,58 @@
 ---
-import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Menu from '@lucide/astro/icons/menu';
 import X from '@lucide/astro/icons/x';
 import { profile } from '../profile';
-// On the home page the links scroll within the page; on other pages they return to the home page sections.
+// On the home page the links scroll within the page. On other pages they return to the home page.
 const { home = true } = Astro.props;
-const firstName = profile.name.split(' ')[0];
 const base = home ? '' : '/';
-const sections = ['Home', 'About', 'Enterprise', 'Experience', 'Stories'];
+const sections = [['clients','Clients'],['career','Career'],['about','About'],['stories','Stories'],['skills','Skills'],['contact','Contact']];
 ---
 <a href="#main" class="skip">Skip to content</a>
 <header class="masthead">
-  <div class="wrap nav-bar">
-    <a href={home ? '#home' : '/'} aria-label={firstName + ' BD — ' + profile.name + ' home'} class="brand">{firstName} <span>BD</span></a>
-    <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Open menu">
-      <Menu class="open-icon" /><X class="close-icon" />
-    </button>
+  <div class="wrap bar">
+    <a href={home ? '#home' : '/'} class="brand" aria-label={profile.name + ', home'}>{profile.name}</a>
     <nav id="navigation" aria-label="Main">
-      {sections.map((section,i) => <a href={base + '#'+ section.toLowerCase()} aria-current={home && !i ? 'location' : undefined}>{section}</a>)}
+      {sections.map(([id, label], i) => <a href={base + '#' + id} class:list={[{ main: i < 2, blue: i === 0, sage: i === 1 }]}>{label}</a>)}
     </nav>
-    <a href="#contact" class="button talk">Let’s Talk <ArrowUpRight size={18}/></a>
+    <button type="button" class="ask-button" data-ask aria-controls="assistant-panel"><i aria-hidden="true"></i><span class="idle">Ask <span class="long">my </span>AI<span class="long"> assistant</span></span><span class="on-call">On a call</span></button>
+    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Open menu"><Menu class="open-icon"/><X class="close-icon"/></button>
   </div>
 </header>
 <script>
   const header = document.querySelector<HTMLElement>('.masthead')!;
-  const toggle = header.querySelector('button')!;
+  const toggle = header.querySelector<HTMLButtonElement>('.menu-toggle')!;
   const navigation = header.querySelector('nav')!;
-  // Only links whose section is on this page take part in the current-section highlight.
-  const links = Array.from(navigation.querySelectorAll('a')).filter(a => a.pathname === location.pathname && document.querySelector(a.hash));
-  const destinations = links.map(a => document.querySelector<HTMLElement>(a.hash)!);
-  const contact = document.getElementById('contact');
-  const breakpoint = window.matchMedia('(max-width: 840px)');
+  const links = [...navigation.querySelectorAll('a')].filter(a => a.pathname === location.pathname && document.querySelector(a.hash));
+  const targets = links.map(a => document.querySelector<HTMLElement>(a.hash)!);
   function setMenu(open: boolean) {
     header.classList.toggle('expanded', open);
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   }
-  function refresh() {
-    header.classList.toggle('scrolled', window.scrollY > 16);
-    if (!links.length) return;
-    const line = Math.max(122, window.innerHeight * .25);
-    const nearEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8;
-    let current = -1;
-    if (!nearEnd && (!contact || contact.getBoundingClientRect().top > line)) {
-      destinations.forEach((el, i) => { if (el.getBoundingClientRect().top <= line) current = i; });
-    }
-    links.forEach((link,i) => {
-      if (i === current && !link.hasAttribute('aria-current')) link.setAttribute('aria-current','location');
-      if (i !== current && link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
-    });
+  let waiting = 0;
+  function mark() {
+    waiting = 0;
+    const line = innerHeight * .35;
+    let current = -1, best = -Infinity;
+    // The innermost section under the line. About sits inside Career, so it wins only while it is on screen.
+    targets.forEach((el, i) => { const { top, bottom } = el.getBoundingClientRect(); if (top <= line && bottom > line && top > best) { best = top; current = i; } });
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) current = targets.length - 1;
+    links.forEach((link, i) => { if (i === current) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current'); });
   }
   header.classList.add('interactive');
   toggle.addEventListener('click', () => setMenu(!header.classList.contains('expanded')));
-  document.addEventListener('click', (event) => {
+  document.addEventListener('click', event => {
     const target = event.target as Element;
-    if (!header.contains(target) || target.closest('a')) setMenu(false);
+    if (!header.contains(target) || target.closest('nav a')) setMenu(false);
   });
-  document.addEventListener('focusin', (e) => {
-    if (!navigation.contains(e.target as Node) && e.target !== toggle) setMenu(false);
+  header.addEventListener('focusout', event => { if (event.relatedTarget && !header.contains(event.relatedTarget as Node)) setMenu(false); });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && header.classList.contains('expanded')) { setMenu(false); toggle.focus(); }
   });
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && header.classList.contains('expanded')) {
-      setMenu(false);
-      toggle.focus();
-    }
-  });
-  breakpoint.addEventListener('change', () => setMenu(false));
-  window.addEventListener('scroll', refresh, { passive:true });
-  window.addEventListener('resize', refresh);
-  window.addEventListener('pageshow', refresh);
-  refresh();
+  matchMedia('(max-width: 1020px)').addEventListener('change', () => setMenu(false));
+  if (links.length) {
+    addEventListener('scroll', () => { waiting ||= requestAnimationFrame(mark); }, { passive: true });
+    addEventListener('resize', mark);
+    mark();
+  }
 </script>

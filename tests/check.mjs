@@ -1,562 +1,454 @@
+// Browser checks against the built site with the real backend handlers, storage in memory and pretend providers.
+// Voice uses real WebRTC between two pages of the same browser. No outside service is contacted.
 import { strict as assert } from 'node:assert';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { clients, profile, links, event, experience, acquisition, feedback, tools, recognition, summitGallery } from '../src/profile.ts';
+import { start } from './server.mjs';
+import { calls, ok, says } from './fakes.mjs';
+import { career, clients, credentials, event, experience, growth, highlights, links, markets, models, pillars, process as steps, profile, recognition, services, skills, stakeholders, stories, summitGallery, summitTakeaways, tools, vendorChecks } from '../src/profile.ts';
 
-const origin = process.env.TEST_URL || 'http://127.0.0.1:3000';
-const executablePath = process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
-const browser = await chromium.launch({executablePath});
-const errors = [];
+const executablePath = process.env.CHROME_PATH || ['/usr/bin/chromium', '/usr/bin/google-chrome'].find(existsSync);
+const browser = await chromium.launch({ executablePath, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'] });
+const site = await start({ port: Number(process.env.PORT ?? 3100) });
+const { origin } = site;
+const problems = [];
+const expected = new Set(); // Server answers a test provokes on purpose.
 const watch = page => {
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('response', r => {if (r.status() >= 400) errors.push(r.status()+' '+r.url())});
-  page.setDefaultTimeout(12000);
+  page.on('pageerror', e => problems.push('script: ' + e.message));
+  page.on('response', r => { if (r.status() >= 400 && !expected.has(r.status() + new URL(r.url()).pathname)) problems.push(r.status() + ' ' + r.url()); });
+  page.setDefaultTimeout(12_000);
 };
-// Media query listeners run on the next frame after the viewport or a preference changes.
+const audit = async (page, label, scope) => {
+  let builder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
+  if (scope) builder = builder.include(scope);
+  for (const v of (await builder.analyze()).violations) problems.push(`${label}: ${v.id} ${v.nodes.map(n => n.target + ' ' + n.any.map(a => a.message).join('; ')).slice(0, 4).join(' | ')}`);
+};
 const settle = page => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
-const audit = async (page, label) => {
-  const report = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
-  for(const violation of report.violations)errors.push({label,id:violation.id,nodes:violation.nodes.map(n=>[n.target,n.failureSummary])});
-};
-// Opens the photo viewer with `trigger`, checks the photo shown, closes it with `closeWith` and confirms focus returns.
-async function viewPhoto(page, trigger, photo, position, closeWith = 'Escape') {
-  const dialog = page.locator('dialog.viewer');
-  await trigger.click();
-  await dialog.waitFor({ state: 'visible' });
-  const image = page.locator('.viewer-image');
-  await image.evaluate(img => img.decode());
-  assert.equal(await page.locator('.viewer-title').innerText(), photo.title);
-  assert((await image.getAttribute('src')).endsWith(photo.src), 'viewer shows '+photo.src);
-  assert.equal(await image.getAttribute('alt'), photo.alt);
-  assert(await image.evaluate(img => { const r = img.getBoundingClientRect(); return r.width > 40 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; }), 'photo fits the screen');
-  assert.equal(await page.locator('[data-nav]').isVisible(), Boolean(position), 'previous and next appear only for several photos');
-  if (position) assert.equal(await page.locator('.viewer-count').innerText(), position);
-  if (closeWith === 'Escape') await page.keyboard.press('Escape');
-  else await page.getByRole('button', { name: 'Close photo viewer' }).click();
-  await dialog.waitFor({ state: 'hidden' });
-  assert(await trigger.evaluate(el => el === document.activeElement), 'focus returns to the photo that opened the viewer');
-}
-
-async function checkContact(page) {
-  const contact = page.locator('#contact');
-  const messages = [
-    'Hi Shashank, I came across your portfolio and would like to discuss a potential business collaboration / IT staffing requirement. Could we schedule a quick call to take this forward?',
-    "Hi Shashank, I reviewed your portfolio and experience in Business Development & IT Staffing. I'd like to connect regarding a career opportunity that aligns well with your profile. When would be a good time to speak?",
-    'Hi Shashank, I found your number on your portfolio and would like to connect.',
-  ];
-  const chats = contact.locator('a[href^="https://wa.me/"]');
-  assert.equal(await chats.count(), 3);
-  for (const [index, text] of messages.entries()) {
-    const a = chats.nth(index);
-    assert.equal(await a.getAttribute('href'), 'https://wa.me/917089088702?text='+encodeURIComponent(text).replaceAll("'",'%27'));
-    assert.equal(await a.getAttribute('target'),'_blank');
-    assert.equal(await a.getAttribute('rel'),'noopener noreferrer');
-    if (index < 2) {
-      const fallback = new URL(await contact.locator('.email-option').nth(index).getAttribute('href'));
-      assert.equal(fallback.protocol, 'mailto:');
-      assert.equal(fallback.pathname, profile.email);
-      assert.equal(fallback.searchParams.get('subject'), ['Business Enquiry','Career Opportunity'][index]);
-      assert.equal(fallback.searchParams.get('body'), text);
-    }
-  }
-  assert.equal(await contact.locator('address a').first().getAttribute('href'),
-    'mailto:sahushashank589@gmail.com?subject=Portfolio%20Enquiry&body=Hi%20Shashank%2C%20I%20came%20across%20your%20portfolio%20and%20would%20like%20to%20connect.');
-}
-
-async function checkMarquee(page) {
-  const strip = page.locator('#client-strip');
-  const toggle = page.locator('.client-title button');
-  const groups = strip.locator('ul');
-  const states = () => groups.evaluateAll(els => els.map(el => getComputedStyle(el).animationPlayState));
-  assert.equal(await toggle.isVisible(),false);
-  assert.equal(await groups.last().isVisible(),false);
-  assert.equal(await groups.first().evaluate(el => el.getAnimations().length),0);
-  await page.emulateMedia({ reducedMotion:'no-preference' });
-  await page.mouse.move(0,0);
-  for (const width of [320,390,768,1440,2560]) {
-    await page.setViewportSize({width, height:900});
-    await strip.scrollIntoViewIfNeeded();
-    assert.deepEqual(await states(), ['running','running']);
-    assert.equal(await strip.getByRole('link').count(), clients.length);
-    assert(await strip.evaluate(el => {
-      const [first,second] = [...el.children].map(list => list.getBoundingClientRect());
-      return first.width >= el.clientWidth - 1 && Math.abs(first.width - second.width) < 0.01 &&
-        Math.abs(first.right - second.left) < 1 && document.documentElement.scrollWidth <= innerWidth;
-    }), 'continuous logo groups at '+width);
-  }
-  const first = groups.first().locator('a').first();
-  await strip.hover();
-  assert.deepEqual(await states(), ['paused','paused']);
-  await first.hover();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('#client-strip img')).filter === 'none');
-  await toggle.click();
-  assert.deepEqual(await states(), ['paused','paused']);
-  await toggle.click();
-  assert.deepEqual(await states(), ['running','running']);
-  await page.setViewportSize({width:390,height:844});
-  for (const a of await groups.first().locator('a').all()) {
-    await page.keyboard.press('Tab');
-    assert(await a.evaluate(el => el === document.activeElement && el.getBoundingClientRect().right <= innerWidth));
-    assert.equal(await groups.last().isVisible(), false);
-  }
-  await page.emulateMedia({reducedMotion:'reduce'});
-  console.log('Responsive marquee, motion preferences, pause, colour and keyboard checks passed.');
-}
+const done = text => console.log('✔ ' + text);
 
 try {
-  const context = await browser.newContext({reducedMotion:'reduce', acceptDownloads:true});
+  const context = await browser.newContext({ reducedMotion: 'reduce', acceptDownloads: true, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   watch(page);
-
-  await page.goto(origin, { waitUntil:'load', timeout:30000 });
+  const requests = [];
+  page.on('request', r => requests.push(new URL(r.url()).pathname));
+  await page.goto(origin, { waitUntil: 'load' });
   await page.evaluate(async () => {
     await document.fonts.ready;
-    // The viewer's image has no source until a photo is opened.
-    await Promise.all([...document.images].filter(img => img.getAttribute('src')).map(img => {img.loading = 'eager';return img.decode()}));
+    await Promise.all([...document.images].filter(i => i.getAttribute('src')).map(i => { i.loading = 'eager'; return i.decode(); }));
   });
-  assert.equal(await page.locator('h1').textContent(), 'Scaling Global Tech Teams With AI & Engineering Talent');
-  assert.equal(await page.locator('.portrait img').getAttribute('alt'), profile.name + ', ' + profile.role);
-  assert.equal(await page.locator('.hero .primary').getAttribute('href'), links.business);
-  assert.equal(await page.locator('.hero .secondary').getAttribute('href'), '#experience');
-  assert.equal(await page.locator('.hero-card').count(), 3);
-  await checkContact(page);
-  await checkMarquee(page);
-  for (const client of clients) {
-    const a = page.locator('.clients').getByRole('link',{name:client.name});
-    assert.equal(await a.getAttribute('href'), client.url);
-    assert.equal(await a.getAttribute('target'), '_blank');
-  }
-  const destinations = await page.locator('a').evaluateAll(as => as.map(a=>a.getAttribute('href')));
-  for (const url of ['mailto:'+profile.email, links.call, links.business, links.career, links.meeting, profile.linkedin, event.url, event.page]) {
-    assert(destinations.includes(url),url);
-  }
-  assert.equal(destinations.some(url=>url.startsWith('https://wa.me/')), Boolean(profile.whatsapp));
-  assert.notEqual(new URL(links.business).searchParams.get('subject'),new URL(links.career).searchParams.get('subject'));
-  for (const hash of destinations.filter(u=>u.startsWith('#'))) assert.equal(await page.locator(hash).count(),1,hash);
-  if (profile.resume) {
-    const downloadPromise = page.waitForEvent('download');
-    await page.locator('a[download]').first().click();
-    const download = await downloadPromise;
-    const bytes = await readFile(await download.path());
-    assert.equal(bytes.subarray(0,5).toString(), '%PDF-');
-    assert.deepEqual(bytes,await readFile('public'+profile.resume));
-  }
-  console.log('Contact actions, all destination links, images and PDF passed.');
+  assert(!requests.some(path => path.startsWith('/api')), 'opening the page starts no session and calls no backend');
 
-  // Employer marks and names share one link to the official website, opening in a new tab.
-  for (const job of experience) {
-    const link = page.locator('.timeline a.employer', { hasText: job.company });
-    assert.equal(await link.count(), 1, job.company);
-    assert.equal(await link.getAttribute('href'), job.url);
-    assert.equal(await link.getAttribute('target'), '_blank');
-    assert.match(await link.getAttribute('rel'), /noopener/);
-    assert.match(await link.textContent(), /opens in a new tab/);
-    assert(await link.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), job.company+' logo loads');
+  // ---- Content that must be visible without a click
+  assert.equal(await page.locator('h1').count(), 1);
+  const hidden = await page.evaluate(() => [...document.querySelectorAll('main :is(h2,h3,h4,p,dt,dd,li)')].filter(el => {
+    if (el.closest('[hidden],.sr-only,noscript') || !el.textContent.trim()) return false;
+    const s = getComputedStyle(el), r = el.getBoundingClientRect();
+    return s.visibility === 'hidden' || Number(s.opacity) < .9 || r.width === 0 || r.height === 0;
+  }).map(el => el.className + ': ' + el.textContent.slice(0, 60)));
+  assert.deepEqual(hidden, [], 'nothing waits behind a click');
+  assert.equal(await page.locator('main :is(details,[role=tab],[role=tabpanel])').count(), 0);
+  const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
+  const items = [
+    ...services.build.items, ...services.staff.items].flatMap(i => [i.name, i.copy]).concat(
+    steps.flatMap(s => [s.step, s.copy]), Object.values(pillars).flatMap(p => [p.name, p.copy]), stakeholders.flatMap(s => [s.asks, s.settles]),
+    models.map(m => m.how), vendorChecks, highlights.flatMap(h => [h.title, h.need, h.part, h.result]), growth.flatMap(g => [g.step, g.copy]),
+    career.strengths.flatMap(s => [s.name, s.copy]), career.about, experience.flatMap(j => [j.role, j.company, j.dates, ...j.details]),
+    [credentials.degree, credentials.school, credentials.years, recognition.title, '2.5+ years'], event.text, summitTakeaways.map(t => t.copy), stories.map(s => s.body),
+    skills.flatMap(g => g.items.map(i => i.label ?? i)), tools.flatMap(g => g.items.map(t => t.name)));
+  for (const item of items) assert(text.includes(item.replace(/\s+/g, ' ')), 'missing: ' + item);
+  for (const word of ['Enterprise clients', '2+ Years', 'number one', 'world-class']) assert(!text.includes(word), word);
+  assert.equal(await page.locator('.known img').count(), clients.length);
+  assert(await page.evaluate(() => [...document.images].filter(i => i.getAttribute('src')).every(i => i.complete && i.naturalWidth > 0)));
+  done('All content is in the page flow, and every image loads');
+
+  // ---- Destinations
+  const hrefs = await page.locator('a').evaluateAll(as => as.map(a => a.getAttribute('href')));
+  for (const url of [links.business, links.career, links.meeting, links.businessChat, links.careerChat, links.call, links.email, profile.linkedin, profile.resume, event.url, event.page, '#client-enquiry', '#career-enquiry', '#deep-dive', ...clients.map(c => c.url), ...experience.map(j => j.url)]) assert(hrefs.includes(url), url);
+  for (const hash of new Set(hrefs.filter(h => h.startsWith('#')))) assert.equal(await page.locator(hash).count(), 1, hash);
+  for (const a of await page.locator('a[target=_blank]').all()) {
+    assert.match(await a.getAttribute('rel'), /noopener/);
+    assert.match(await a.textContent(), /opens in a new tab/);
   }
-  const about = page.locator('#about');
-  assert.equal(await about.locator('h2').textContent(), 'Why I do this work');
-  assert.equal(await about.locator('.copy a').getAttribute('href'), experience[0].url);
-  assert((await about.locator('.copy').innerText()).includes(' at ' + experience[0].company));
-  assert.deepEqual(await about.locator('.links a').evaluateAll(as => as.map(a => a.hash)), ['#contact','#experience']);
-  assert.deepEqual(await about.locator('dd').allTextContents(), profile.about.metrics.map(m => m.value));
-  assert.deepEqual(await about.locator('article h3').allTextContents(), profile.about.principles.map(p => p.title));
-  assert.equal(await about.locator('img, picture, video').count(), 0);
-  assert(await about.evaluate(el => el.getAnimations({subtree:true}).length === 0));
-  // Global Enterprise & IT Acquisition: globe, markets, pillars and deep dive.
-  const enterprise = page.locator('#enterprise');
-  const motionToggle = enterprise.locator('.motion-toggle');
-  const visibleText = (locator) => locator.evaluateAll(els => els.filter(el => getComputedStyle(el).visibility === 'visible').map(el => el.textContent.trim()));
-  assert.equal(await enterprise.locator('h2').textContent(), 'Global Enterprise & IT Acquisition');
-  assert.equal(await enterprise.locator('.lead').textContent(), acquisition.lead);
-  assert.deepEqual(await enterprise.locator('article h3').allTextContents(), acquisition.pillars.map(p => p.name));
-  assert.deepEqual(await enterprise.locator('.tagline').allTextContents(), acquisition.pillars.map(p => p.tagline));
-  assert.deepEqual(await enterprise.locator('.detail p:last-child').allTextContents(), acquisition.pillars.map(p => p.copy));
-  assert(await motionToggle.isHidden());
-  assert(await enterprise.evaluate(el => el.getAnimations({subtree:true}).length === 0));
-  const marketButtons = enterprise.locator('.markets button');
-  assert.deepEqual(await marketButtons.locator('.name').allTextContents(), acquisition.markets.map(m => m.name));
-  assert(await enterprise.locator('.markets img').evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth > 0)), 'flags load');
-  const localTime = (zone) => new Intl.DateTimeFormat('en-US', { timeZone:zone, hour:'numeric', minute:'2-digit' }).format(new Date()).replace(/\s/g,' ').toLowerCase();
-  for (const [i, market] of acquisition.markets.entries()) {
-    await marketButtons.nth(i).click();
-    assert.equal(await marketButtons.nth(i).getAttribute('aria-pressed'), 'true');
-    assert.equal(await enterprise.locator('.markets [aria-pressed=true]').count(), 1);
-    assert.equal(await enterprise.locator('.readout strong').textContent(), market.name);
-    assert.equal(await enterprise.locator('.pin-label.market').textContent(), market.place);
-    assert.match(await enterprise.locator('.readout .where').textContent(), new RegExp(market.place));
-    const shown = await enterprise.locator('.readout .time').textContent(), before = localTime(market.zone);
-    assert([before, localTime(market.zone)].includes(shown) || Math.abs(Date.parse('1 Jan 2020 '+shown) - Date.parse('1 Jan 2020 '+before)) <= 60000, market.name+' '+shown+' '+before);
-    // Both ends of the route are drawn on the side of the globe that faces the visitor.
-    assert.deepEqual(await enterprise.locator('.pin-label').evaluateAll(tags => tags.map(t => t.style.opacity)), ['1','1'], market.name);
+  for (const id of ['home', 'about', 'enterprise', 'expertise', 'experience', 'stories', 'contact', 'clients', 'career', 'skills', 'deep-dive']) {
+    await page.goto(origin + '/#' + id);
+    await settle(page);
+    const top = await page.evaluate(id => document.getElementById(id).getBoundingClientRect().top, id);
+    if (id !== 'home') assert(Math.abs(top - 76) < 4 || id === 'contact', `${id} lands under the header (${top})`);
   }
-  for (const [name, answers] of [['stakeholder', acquisition.stakeholders.map(s => s.agree)], ['model', acquisition.models.map(m => m.how)], ['review', acquisition.reviews.map(r => r.against)]]) {
-    const inputs = enterprise.locator(`input[name=${name}]`);
-    const turns = enterprise.locator(`fieldset:has(input[name=${name}]) .turn`);
-    await inputs.first().focus();
-    for (const [i, answer] of answers.entries()) {
-      if (i) await page.keyboard.press('ArrowDown');
-      assert(await inputs.nth(i).isChecked());
-      const shown = await visibleText(turns);
-      assert.equal(shown.length, 1);
-      assert(shown[0].includes(answer), answer);
-    }
+  assert.equal(await page.evaluate(() => document.getElementById('enterprise').closest('section').id), 'clients');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('a[download]').first().click()]);
+  assert.deepEqual(await readFile(await download.path()), await readFile('public' + profile.resume));
+  done('Links, old and new anchors and the résumé download work');
+
+  // ---- Market times
+  for (const [i, market] of markets.entries()) {
+    const now = new Date(), clock = date => new Intl.DateTimeFormat('en-US', { timeZone: market.zone, hour: 'numeric', minute: '2-digit' }).format(date).replace(/\s/g, ' ').toLowerCase();
+    const shown = (await page.locator('.markets li').nth(i).locator('.time').textContent()).replace(/\s/g, ' ');
+    assert([clock(now), clock(now - 60_000), clock(now - 10_000)].includes(shown), `${market.name}: ${shown}, not ${clock(now)}`);
+    assert.equal(await page.locator('.markets li').nth(i).locator('img').count(), market.flag ? 1 : 0, 'no national flag for a region');
   }
-  const order = () => enterprise.locator('.queue .what').evaluateAll(els => els.map(el => el.firstChild.textContent.trim()));
-  const roles = acquisition.queue.map(q => q.role);
-  assert.deepEqual(await order(), roles);
-  await enterprise.getByRole('button', { name:'Reprioritise' }).click();
-  assert.deepEqual(await order(), [roles.at(-1), ...roles.slice(0,-1)]);
+  done('Local times match each time zone');
 
-  const dive = page.locator('#deep-dive');
-  const diveContent = dive.locator('.content');
-  assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0), 'the deep dive starts closed');
-  await dive.getByRole('button', { name:'Open the deep dive' }).press('Enter');
-  const closeDive = dive.getByRole('button', { name:'Close the deep dive' });
-  assert.equal(await closeDive.getAttribute('aria-expanded'), 'true');
-  assert(await diveContent.evaluate(el => !el.inert && el.offsetHeight > 300));
-  assert.deepEqual(await dive.locator('.case h4').allTextContents(), acquisition.highlights.map(h => h.title));
-  assert.deepEqual(await dive.locator('ol h4').allTextContents(), acquisition.growth.map(g => g.step));
-  assert.equal(await dive.locator('figure').count(), feedback.length);
-  assert.equal(await dive.locator('.enquire').getAttribute('href'), links.business);
-  await closeDive.press('Space');
-  assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0));
-
-  await page.setViewportSize({width:1440,height:1500});
-  await enterprise.locator('.pillars').evaluate(el => el.scrollIntoView());
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await motionToggle.waitFor({state:'visible'});
-  await page.waitForFunction(() => document.querySelectorAll('#enterprise article.visible').length === 4);
-  const running = () => enterprise.evaluate(el => el.getAnimations({subtree:true}).filter(a => a instanceof CSSAnimation && a.effect.getTiming().iterations === Infinity && a.playState === 'running').length);
-  assert(await running() > 8);
-  await motionToggle.focus();
-  await page.keyboard.press('Space');
-  assert.equal(await running(), 0);
-  assert.equal(await motionToggle.innerText(), 'Resume motion');
-  await page.keyboard.press('Enter');
-  assert(await running() > 0);
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await motionToggle.waitFor({state:'hidden'});
-  await settle(page);
-  assert.equal(await running(), 0);
-  await page.evaluate(() => window.scrollTo(0,0));
-  console.log('Globe, market times, pillar controls, deep dive and motion preferences passed.');
-  assert.deepEqual(await page.locator('.skill-index').allTextContents(), ['01','02','03','04','05']);
-  assert.equal(await page.locator('.skill-wide h3').textContent(), 'Enterprise & Global Acquisition');
-  assert.equal(await page.locator('.skill-wide strong').textContent(), 'AI-Driven Engineering & Acquisition');
-  assert.equal(await page.locator('.skill-wide li').count(), 5);
-  assert.deepEqual(await page.locator('.tool-group:last-child .tool-name').allTextContents(),
-    ['Account & Signal Intelligence', 'Delivery & Pipeline Ops']);
-  // Confirmed skills and tools are shown, and every tool mark loads.
-  const skills = await page.locator('#skills').innerText();
-  for (const word of ['SQL', 'Advanced Excel', 'AI agent building', 'Claude', 'Codex', 'Microsoft Excel']) assert(skills.includes(word), word);
-  assert(await page.locator('#skills .tool-mark img').evaluateAll(imgs => imgs.length > 0 && imgs.every(i => i.complete && i.naturalWidth > 0)));
-  const toolkit = page.locator('.tools');
-  const items = tools.flatMap(group => group.items);
-  assert.deepEqual(await toolkit.locator('h4').allTextContents(), tools.map(group => group.group));
-  assert.deepEqual(await toolkit.locator('.tool-name').allTextContents(), items.map(item => item.name));
-  assert.deepEqual(await toolkit.locator('.tool-note').allTextContents(), items.map(item => item.note));
-  assert.deepEqual(await toolkit.locator('.tag').allTextContents(), items.map(item => item.tag));
-  assert.equal(await toolkit.locator('.tool-mark > :is(img,svg)').count(), items.length);
-
-  const motion = toolkit.locator('.motion');
-  const animations = toolkit.locator('.signal i:first-child, .pulse');
-  const states = () => animations.evaluateAll(els => [...new Set(els.map(el => getComputedStyle(el).animationPlayState))]);
-  assert(await motion.isHidden());
-  assert(await animations.evaluateAll(els => els.length && els.every(el => getComputedStyle(el).animationName === 'none')));
-  await toolkit.evaluate(el => el.scrollIntoView({block:'start'}));
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.waitForSelector('.tools.running');
-  await motion.focus();
-  await page.keyboard.press('Enter');
-  assert.deepEqual(await states(), ['paused']);
-  assert.equal(await motion.getAttribute('aria-label'), 'Play signal animation');
-  await page.keyboard.press('Space');
-  assert.deepEqual(await states(), ['running']);
-  assert.equal(await motion.getAttribute('aria-label'), 'Pause signal animation');
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await motion.waitFor({state:'hidden'});
-  console.log('Employer links, skills and tools passed.');
-
-  const widths = [320,360,375,390,414,480,600,720,721,768,840,841,912,950,1024,1140,1200,1280,1366,1440,1536,1920,2560];
-  for (const width of widths) {
-    await page.setViewportSize({width, height:width>1024?850:800});
-    const result = await page.evaluate(() => {
-      const box = selector => document.querySelector(selector).getBoundingClientRect();
-      const name = box('h1'), image = box('.portrait img'), button=box('.actions .secondary');
-      return {
-        fits: document.documentElement.scrollWidth<=innerWidth,
-        // The decorative curves bleed past the rounded edges. All copy must fit inside.
-        aboutFits:[...document.querySelectorAll('#about .description,#about dl div,#about .summary')].every(el => {
-          const rect = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect();
-          return el.scrollWidth <= el.clientWidth + 1 && rect.left >= parent.left - 1 && rect.right <= parent.right + 1;
-        }),
-        enterpriseFits:[...document.querySelectorAll('#enterprise :is(article,.stage,.panel,.segments label,.people label,.queue li,.markets button,.readout,.cover)')].every(el =>
-          el.scrollWidth <= el.clientWidth + 1),
-        pillarColumns: new Set(Array.from(document.querySelectorAll('#enterprise article'), el => el.offsetTop)).size === (innerWidth <= 1060 ? 4 : 2),
-        // Each target is at least 44 px tall.
-        enterpriseTargets:[...document.querySelectorAll('#enterprise :is(.markets button,.segments label,.people label,[data-shuffle],.cover button)')].every(el => el.offsetHeight >= 44),
-        nameFits:name.right<=innerWidth,
-        toolsFit:[...document.querySelectorAll('.tool-group,.tool,.tool-name,.tool-note,.tag')].every(el => el.scrollWidth <= el.clientWidth+1),
-        toolColumns: (box('.tool-group').left === box('.tool-group:nth-child(2)').left) === (innerWidth <= 720),
-        headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
-        noOverlap: name.bottom<box('.portrait').top,
-        buttonsClear:button.bottom<image.top,
-        cardsClear:[...document.querySelectorAll('.hero-card')].every(card=>{
-          const rect = card.getBoundingClientRect();
-          if(innerWidth <= 720) return rect.width === 0;
-          const faceLeft = image.x + .49*image.width, faceRight = image.x + .70*image.width;
-          return rect.width>0 && rect.left>=0 && rect.right<=innerWidth && (rect.right < faceLeft || rect.left > faceRight);
-        }),
-        reducedMotion:getComputedStyle(document.documentElement).scrollBehavior==='auto',
-      };
+  // ---- Layout from small phones to ultrawide screens
+  for (const [width, height] of [[320, 700], [344, 882], [360, 780], [390, 844], [430, 932], [560, 900], [600, 960], [620, 900], [700, 900], [768, 1024], [820, 1180], [860, 900], [861, 900], [900, 900], [1020, 900], [1021, 900], [1100, 900], [1101, 900], [1280, 800], [1366, 768], [1440, 900], [1700, 1000], [1920, 1080], [2560, 1440], [3440, 1440], [844, 390], [932, 430]]) {
+    await page.setViewportSize({ width, height });
+    await settle(page);
+    const wrong = await page.evaluate(() => {
+      const issues = [];
+      if (document.documentElement.scrollWidth > innerWidth) issues.push('page scrolls sideways by ' + (document.documentElement.scrollWidth - innerWidth));
+      for (const el of document.querySelectorAll('main :is(h1,h2,h3,h4,p,dt,dd,a,button,label,input,select,textarea,img),header :is(a,button),footer a')) {
+        if (el.closest('[hidden],.sr-only,.trap,.picture,noscript,svg') || el.matches('.sr-only')) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width) continue;
+        if (r.left < -1 || r.right > innerWidth + 1) issues.push('off screen: ' + el.tagName + ' ' + el.textContent.slice(0, 40));
+        if (el.matches('h1,h2,h3,h4,p,dt,dd,a,button') && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).display !== 'inline') issues.push('text overflows: ' + el.textContent.slice(0, 40));
+        if (el.matches('.button,.menu-toggle,.ask-button,input,select,textarea,[data-example]') && r.height < 43.5) issues.push('small target: ' + el.textContent.slice(0, 40));
+      }
+      for (const p of document.querySelectorAll('main p')) if (parseFloat(getComputedStyle(p).fontSize) < 14) issues.push('small text: ' + p.textContent.slice(0, 40));
+      for (const p of document.querySelectorAll('main :is(.lead,.text,dd,.note p)')) if (p.getBoundingClientRect().width / parseFloat(getComputedStyle(p).fontSize) > 50) issues.push('long line: ' + p.textContent.slice(0, 40));
+      return issues.slice(0, 6);
     });
-    for (const [name,pass] of Object.entries(result)) if(!pass)errors.push(width+' '+name);
+    for (const issue of wrong) problems.push(`${width}x${height} ${issue}`);
   }
-  console.log('Viewport checks completed from 320 to 2560 px.');
-  for (const width of [1440,390]) {
-    await page.setViewportSize({width, height:880});
-    await settle(page); // Crossing the menu breakpoint closes the menu.
-    const toggle=page.locator('.menu-toggle');
-    const nav=page.locator('#navigation');
-    const small=width<=840;
-    await page.evaluate(()=>window.scrollTo(0,0));
-    if(small) {
-      await toggle.focus();
-      await page.keyboard.press('Enter');
-      assert.equal(await toggle.getAttribute('aria-expanded'),'true');
-      await page.keyboard.press('Tab');
-      assert(await page.locator('nav a').first().evaluate(el=>el===document.activeElement));
-      await page.keyboard.press('Escape');
-      assert(!await nav.isVisible());
-      assert(await toggle.evaluate(el=>el===document.activeElement));
-    }
-    for(const id of ['about','enterprise','experience','stories']) {
-      if(small)await toggle.click();
-      await nav.locator('[href="#'+id+'"]').click();
-      await page.waitForURL('**/#'+id);
-      if (small) assert(!await nav.isVisible());
-      await page.waitForFunction(id => {
-        const section = document.getElementById(id);
-        const expected = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
-          + parseFloat(getComputedStyle(section).scrollMarginTop);
-        const top = section.getBoundingClientRect().top;
-        const label = section.querySelector('.eyebrow').getBoundingClientRect();
-        return Math.abs(top - expected) < 1 && label.top >= document.querySelector('.masthead').getBoundingClientRect().bottom;
-      }, id);
-    }
-    // Links to the former Expertise section arrive at the merged one.
-    await page.goto(origin+'/#expertise');
-    assert(await page.evaluate(() => Math.abs(document.getElementById('expertise').getBoundingClientRect().top - document.getElementById('enterprise').getBoundingClientRect().top) < 1));
-    if(event.photos.length>1) {
-      for(const [label,i] of [['Next',1],['Previous',0]]) {
-        await page.getByRole('button',{name:label+' event photo'}).click();
-        assert(await page.getByAltText(event.photos[i].alt).isVisible());
-        await page.getByAltText(event.photos[i].alt).evaluate(img=>img.decode());
-      }
-    }
-    await page.locator('.talk').click();
-    await page.waitForURL('**/#contact');
-    await page.locator('footer a').click();
-    await page.waitForURL('**/#home');
-    for(const d of await page.locator('details').all()) {
-      const summary=d.locator('summary');
-      await summary.click();
-      assert(await d.evaluate(el=>el.open));
-      await summary.press('Enter');
-      assert(!await d.evaluate(el=>el.open));
-    }
-    // The award opens from both the button and the photograph.
-    await viewPhoto(page, page.getByRole('button', { name: 'View Award', exact: true }), recognition.photos[0], '', 'Escape');
-    await viewPhoto(page, page.locator('.award-photo'), recognition.photos[0], '', 'button');
-    await page.locator('#deep-dive button').click();
-    await page.evaluate(()=>window.scrollTo(0,0));
-    await audit(page, 'home '+width);
-    await page.locator('#deep-dive button').click();
-    console.log('Interactions, award viewer and automated accessibility audit finished at '+width+' px.');
-  }
+  await page.setViewportSize({ width: 640, height: 450 }); // 1280 px wide at 200% zoom. 320 px above matches 400%.
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  done('27 window sizes from 320 to 3440 px, portrait and landscape');
 
-  const trigger = page.locator('#summit-trigger');
-  const preview = page.locator('#summit-preview');
-  const dismiss = preview.getByRole('button', { name: 'Close summit highlights' });
-  assert.equal(await trigger.getAttribute('href'), event.page, 'gallery remains the no-JS fallback');
-  for (const link of [page.locator('.event-actions .text-link'), preview.locator('.buttons a[target]')]) {
-    assert.equal(await link.getAttribute('href'), event.url);
-    assert.equal(await link.getAttribute('target'), '_blank');
-    assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+  // ---- Header and menu
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin);
+  const toggle = page.locator('.menu-toggle'), nav = page.locator('#navigation');
+  assert(!await nav.isVisible());
+  await toggle.focus(); await page.keyboard.press('Enter');
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('Escape');
+  assert(!await nav.isVisible());
+  assert(await toggle.evaluate(el => el === document.activeElement));
+  await toggle.click();
+  await nav.getByRole('link', { name: 'Career' }).click();
+  await page.waitForURL('**/#career');
+  assert(!await nav.isVisible());
+  await settle(page);
+  assert.equal(await nav.locator('[aria-current]').textContent(), 'Career');
+  for (const [hash, label] of [['about', 'About'], ['experience', 'Career'], ['contact', 'Contact']]) {
+    await page.goto(origin + '/#' + hash);
+    await settle(page);
+    assert.equal(await nav.locator('[aria-current]').textContent(), label);
   }
-  for (const width of [1440,390]) {
-    await page.setViewportSize({width, height:840});
-    await page.goto(origin+'/#stories');
-    await trigger.focus();
-    await trigger.press('Enter');
-    await preview.waitFor();
-    assert.equal(page.url(),origin+'/#stories');
-    assert(await dismiss.evaluate(el=>el===document.activeElement));
-    assert(await page.evaluate(()=>getComputedStyle(document.body).overflow==='hidden'));
-    await page.keyboard.press('Shift+Tab');
-    assert(await preview.locator('.tile').last().evaluate(el=>el===document.activeElement));
-    await page.keyboard.press('Tab');
-    assert(await dismiss.evaluate(el=>el===document.activeElement));
+  done('Navigation works with keyboard and touch sizes');
+
+  // ---- Client form
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(origin + '/#client-enquiry');
+  const client = page.locator('#client-enquiry form'), field = name => client.locator(`[name=${name}]`);
+  const submit = client.getByRole('button', { name: /Send business enquiry/ });
+  await submit.click();
+  assert.equal(await client.locator('[aria-invalid]').count(), 4);
+  assert(await field('name').evaluate(el => el === document.activeElement), 'focus moves to the first problem');
+  await field('email').fill('asha@');
+  await field('email').blur();
+  assert.match(await client.locator('#client-email-error').innerText(), /name@company\.com/);
+  await field('name').fill('Asha Rao'); await field('email').fill('asha@example.com');
+  await field('requirement').selectOption('contract');
+  assert(await field('skills').isVisible() && !await field('platform').isVisible());
+  await field('skills').fill('Java, Kafka');
+  await field('requirement').selectOption('mobile');
+  assert(!await field('skills').isVisible() && await field('platform').isVisible());
+  await field('requirement').selectOption('contract');
+  assert.equal(await field('skills').inputValue(), 'Java, Kafka', 'answers survive a change of mind');
+  await field('description').fill('Two Java engineers for a payments release in March.');
+  assert.equal(await client.locator('.form-status').innerText(), '', 'the summary goes once every answer is fixed');
+  await page.waitForTimeout(2100);
+  // The connection drops after the server has saved the enquiry. A retry must not save it twice.
+  let attempts = 0;
+  await page.route('**/api/enquiry', async route => { attempts++; if (attempts === 1) { await route.fetch(); await route.abort(); } else { await new Promise(r => setTimeout(r, 250)); await route.continue(); } });
+  await submit.click();
+  await client.locator('.form-status', { hasText: 'couldn’t confirm' }).waitFor();
+  assert.equal(await field('description').inputValue(), 'Two Java engineers for a payments release in March.');
+  assert.equal(await client.locator('.form-status a').getAttribute('href'), links.business);
+  await submit.dblclick();
+  const receipt = page.locator('#client-enquiry .form-done');
+  await receipt.waitFor();
+  assert.equal(attempts, 2, 'a double click sends once');
+  const reference = await receipt.locator('.reference').innerText();
+  const saved = async () => Promise.all((await site.store.list('enquiries/')).map(key => site.store.get(key)));
+  assert.deepEqual((await saved()).map(e => [e.id, e.kind, e.source, e.values.skills, e.values.platform]), [[reference, 'client', 'form', 'Java, Kafka', undefined]]);
+  assert(await receipt.evaluate(el => el === document.activeElement));
+  await page.unroute('**/api/enquiry');
+  await receipt.getByRole('button', { name: 'Write another' }).click();
+  assert.equal(await field('name').inputValue(), '');
+  done('Client form: messages, contextual questions, dropped connection, retry and double click');
+
+  // ---- Career form
+  const job = page.locator('#career-enquiry form');
+  await job.locator('[name=name]').fill('Dev Mehta'); await job.locator('[name=email]').fill('dev@example.com'); await job.locator('[name=role]').fill('Business Development Manager');
+  await job.getByRole('button', { name: /Share career opportunity/ }).click();
+  assert.match(await job.locator('#career-description-error').innerText(), /add a link/);
+  await job.locator('[name=link]').fill('example.com/jd');
+  await job.getByRole('button', { name: /Share career opportunity/ }).click();
+  await page.locator('#career-enquiry .form-done').waitFor();
+  const opportunity = (await saved()).find(e => e.kind === 'career');
+  assert.match(opportunity.id, /^CR-/);
+  assert.equal(opportunity.values.link, 'https://example.com/jd');
+  // A mistake only the server notices still appears beside its field.
+  expected.add('422/api/enquiry');
+  await page.route('**/api/enquiry', route => route.fulfill({ status: 422, json: { error: 'Please check the highlighted answers.', errors: { email: 'This address was refused.' } } }));
+  await field('name').fill('A'); await field('email').fill('a@example.com'); await field('requirement').selectOption('other'); await field('description').fill('Something unusual');
+  await submit.click();
+  await client.locator('#client-email-error', { hasText: 'This address was refused.' }).waitFor();
+  await page.unroute('**/api/enquiry');
+  done('Career form and server-side validation messages');
+
+  // ---- Assistant without a provider: saved answers and handoff
+  await page.goto(origin);
+  await page.locator('#ask-input').fill('Do you staff dedicated teams?');
+  await page.locator('#ask-input').press('Enter');
+  const panel = page.locator('#assistant-panel'), log = panel.locator('.log');
+  await log.getByText('A dedicated team or pod works only on your backlog', { exact: false }).waitFor();
+  assert(await panel.locator('.saved-note').isVisible(), 'saved answers are labelled');
+  assert.equal(await log.locator('.message.assistant').last().getAttribute('data-saved'), 'Saved answer');
+  await panel.locator('#assistant-input').fill('What is his notice period?');
+  await panel.locator('#assistant-input').press('Enter');
+  const handoff = log.locator('.draft').last();
+  await handoff.waitFor();
+  assert.equal(await handoff.locator('[name=question]').inputValue(), 'What is his notice period?');
+  await audit(page, 'assistant with handoff', '#assistant-panel');
+  await handoff.locator('[name=email]').fill('visitor@example.com');
+  await page.waitForTimeout(2100);
+  await handoff.getByRole('button', { name: 'Send to Shashank' }).click();
+  await log.getByText('Your question is saved').waitFor();
+  const question = (await saved()).find(e => e.kind === 'question');
+  assert.deepEqual([question.source, question.values.email], ['assistant', 'visitor@example.com']);
+  await panel.locator('[data-talk]').click();
+  await panel.getByText('Voice isn’t connected on this site yet', { exact: false }).waitFor();
+  await page.keyboard.press('Escape');
+  assert(!await panel.isVisible());
+  await page.waitForTimeout(300);
+  const asked = (await Promise.all((await site.store.list('conversations/')).map(k => site.store.get(k)))).flatMap(c => c.questions);
+  assert(asked.some(q => q.unresolved && q.text === 'What is his notice period?'));
+  done('Saved answers, handoff to Shashank and an honest voice message');
+
+  // ---- Live text with a pretend provider
+  site.env.ASSISTANT_OPENAI_API_KEY = 'pretend';
+  site.answers['/responses'] = call => {
+    const last = call.body.input.at(-1);
+    if (last.type === 'function_call_output') return says('I’ve put a card on the screen. Please check it.');
+    return /need/.test(last.content) ? calls('prepare_enquiry', { kind: 'client', client: { requirement: 'c2h', description: 'A data engineer, contract-to-hire', name: 'Mira' } }) : says('He joined Ancilar Technologies in March 2026.');
+  };
+  await page.goto(origin);
+  await page.locator('.masthead [data-ask]').click();
+  const box = panel.locator('#assistant-input');
+  assert(await box.evaluate(el => el === document.activeElement));
+  await box.fill('When did he join Ancilar?'); await box.press('Enter');
+  await log.getByText('He joined Ancilar Technologies in March 2026.').waitFor();
+  assert(!await panel.locator('.saved-note').isVisible());
+  await box.fill('I need a data engineer'); await box.press('Enter');
+  const draft = log.locator('.draft').last();
+  await draft.waitFor();
+  assert.equal(await draft.locator('[name=requirement]').inputValue(), 'c2h');
+  const before = (await saved()).length;
+  await page.waitForTimeout(2100);
+  await draft.getByRole('button', { name: 'Confirm and send' }).click();
+  assert.match(await draft.locator('.form-status').innerText(), /needs a change/);
+  assert.equal((await saved()).length, before, 'nothing is sent until the visitor has checked it');
+  await draft.locator('[name=email]').fill('mira@example.com');
+  await draft.getByRole('button', { name: 'Confirm and send' }).click();
+  await draft.getByText('Your enquiry is saved').waitFor();
+  assert((await saved()).some(e => e.values.name === 'Mira' && e.source === 'assistant' && e.conversation));
+  site.answers['/responses'] = () => new Response('', { status: 500 });
+  await box.fill('One more question please'); await box.press('Enter');
+  await log.getByText('couldn’t finish that answer', { exact: false }).waitFor();
+  done('Live text: streaming, a draft to confirm and a provider failure');
+
+  // ---- Live voice. The second page plays the provider: it answers the call, sends sound and events.
+  site.answers['/responses'] = () => says('Yes, by typing too.');
+  const provider = await context.newPage();
+  await provider.goto(origin + '/licenses/lucide.txt');
+  const answerCall = offer => provider.evaluate(async sdp => {
+    const peer = window.peer = new RTCPeerConnection();
+    window.received = []; window.sound = 0;
+    peer.ondatachannel = ({ channel }) => { window.channel = channel; channel.onmessage = e => window.received.push(JSON.parse(e.data)); };
+    peer.ontrack = ({ track }) => { window.incoming = track; };
+    const audio = new AudioContext(), tone = audio.createOscillator(), out = audio.createMediaStreamDestination();
+    tone.connect(out); tone.start();
+    peer.addTrack(out.stream.getAudioTracks()[0], out.stream);
+    await peer.setRemoteDescription({ type: 'offer', sdp });
+    await peer.setLocalDescription(await peer.createAnswer());
+    if (peer.iceGatheringState !== 'complete') await new Promise(done => { peer.onicegatheringstatechange = () => peer.iceGatheringState === 'complete' && done(); });
+    return peer.localDescription.sdp;
+  }, offer);
+  site.answers['/hangup'] = () => new Response('');
+  site.answers['/realtime/calls'] = async call => new Response(await answerCall(call.body.get('sdp')), { status: 201, headers: { location: '/v1/realtime/calls/rtc_test' } });
+  // This provider gathers its addresses first. The visitor’s addresses reach it once the offer includes them.
+  await page.addInitScript(() => {
+    const create = RTCPeerConnection.prototype.setLocalDescription;
+    RTCPeerConnection.prototype.setLocalDescription = async function (d) {
+      await create.call(this, d);
+      if (this.iceGatheringState !== 'complete') await new Promise(done => this.addEventListener('icegatheringstatechange', () => this.iceGatheringState === 'complete' && done()));
+    };
+    window.tracks = [];
+    const get = MediaDevices.prototype.getUserMedia;
+    MediaDevices.prototype.getUserMedia = async function (...a) { const s = await get.apply(this, a); window.tracks.push(...s.getTracks()); return s; };
+  });
+  const say = event => provider.evaluate(e => window.channel.send(JSON.stringify(e)), event);
+  const heard = () => provider.evaluate(() => window.received);
+  const state = text => panel.locator('.call-status', { hasText: text }).waitFor();
+  await page.goto(origin);
+  assert.equal(await page.evaluate(() => window.tracks.length), 0, 'the microphone stays off until Talk is pressed');
+  await page.locator('#ask-input').fill('Is he based in Dubai?'); await page.locator('#ask-input').press('Enter');
+  await log.getByText('Yes, by typing too.').waitFor();
+  await panel.locator('[data-talk]').click();
+  await state('Listening');
+  assert.equal(await page.evaluate(() => window.tracks.filter(t => t.readyState === 'live').length), 1);
+  await provider.waitForFunction(() => window.received.some(e => e.type === 'response.create'));
+  const session = JSON.parse(site.sent.findLast(c => c.url.endsWith('/realtime/calls')).body.get('session'));
+  assert(await page.locator('.ask-button .on-call').isVisible(), 'the header shows that a call is running');
+  assert.match(session.instructions, /Visitor: Is he based in Dubai\?/, 'the call knows what was typed');
+  await say({ type: 'input_audio_buffer.speech_started' });
+  await say({ type: 'input_audio_buffer.speech_stopped' });
+  await state('Working on it');
+  await say({ type: 'input_audio_buffer.committed', item_id: 'item_voice_1' });
+  await say({ type: 'response.created' });
+  await say({ type: 'output_audio_buffer.started' });
+  await say({ type: 'response.output_audio_transcript.delta', item_id: 'item_voice_2', delta: 'He works ' });
+  await say({ type: 'response.output_audio_transcript.delta', item_id: 'item_voice_2', delta: 'from Indore.' });
+  await state('Speaking');
+  await say({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'item_voice_1', transcript: 'Where does he work?' });
+  await log.getByText('He works from Indore.').waitFor();
+  assert.deepEqual((await log.locator('.message p').allInnerTexts()).slice(-2), ['Where does he work?', 'He works from Indore.'], 'turns keep their order when the transcript is late');
+  await panel.locator('[data-quiet]').click();
+  await provider.waitForFunction(() => ['response.cancel', 'output_audio_buffer.clear'].every(t => window.received.some(e => e.type === t)));
+  await say({ type: 'output_audio_buffer.cleared' });
+  await say({ type: 'response.done', response: { status: 'cancelled', output: [] } });
+  await say({ type: 'input_audio_buffer.speech_started' }); // Interrupting by speaking.
+  await state('Listening');
+  // An action during the call: the draft appears, and nothing is sent.
+  await say({ type: 'response.done', response: { status: 'completed', output: [{ type: 'function_call', call_id: 'c1', name: 'prepare_enquiry', arguments: JSON.stringify({ kind: 'career', career: { role: 'BD Manager', email: 'bad' } }) }] } });
+  await log.locator('.draft [name=role]').waitFor();
+  await provider.waitForFunction(() => window.received.some(e => e.item?.type === 'function_call_output'));
+  assert.match((await heard()).find(e => e.item?.type === 'function_call_output').item.output, /not been sent/);
+  await box.fill('Typed during the call'); await box.press('Enter');
+  await provider.waitForFunction(() => window.received.some(e => e.item?.content?.[0]?.text === 'Typed during the call'));
+  await panel.locator('[data-mute]').click();
+  assert.equal(await page.evaluate(() => window.tracks.at(-1).enabled), false);
+  await audit(page, 'assistant in a call', '#assistant-panel');
+  await panel.locator('[data-end]').click();
+  await state('The call has ended');
+  assert.equal(await page.evaluate(() => window.tracks.filter(t => t.readyState === 'live').length), 0, 'the microphone is released');
+  await page.waitForTimeout(400);
+  assert(site.sent.some(c => c.url.endsWith('/rtc_test/hangup')));
+  const record = (await Promise.all((await site.store.list('conversations/')).map(k => site.store.get(k)))).find(c => c.turns.some(t => t.via === 'voice'));
+  assert.deepEqual([...new Set(record.turns.map(t => t.via))].sort(), ['text', 'voice'], 'typing and talking share one conversation');
+  // The dropped connection and the refused microphone keep typing available.
+  await panel.locator('[data-talk]').click();
+  await state('Listening');
+  await provider.evaluate(() => window.peer.close());
+  await state(/dropped|ended/);
+  assert.equal(await page.evaluate(() => window.tracks.filter(t => t.readyState === 'live').length), 0);
+  await page.evaluate(() => { MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError')); });
+  await panel.locator('[data-talk]').click();
+  await state('The microphone is blocked');
+  await box.fill('Can I still type?'); await box.press('Enter');
+  await log.getByText('Yes, by typing too.').last().waitFor();
+  await provider.close();
+  done('Live voice over WebRTC: transcripts, interruption, typing in a call, mute, cleanup, drop and refusal');
+
+  // ---- Photo viewer
+  await page.goto(origin + '/#recognition');
+  await page.locator('.award-photo').click();
+  const dialog = page.locator('dialog.viewer');
+  await dialog.waitFor();
+  await page.locator('.viewer-image').evaluate(img => img.decode());
+  assert.equal(await page.locator('.viewer-title').innerText(), recognition.photos[0].title);
+  await page.keyboard.press('Escape');
+  assert(await page.locator('.award-photo').evaluate(el => el === document.activeElement));
+
+  // ---- Accessibility of the whole page
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 880 });
+    await page.goto(origin);
+    await audit(page, 'home ' + width);
+    await page.locator('.masthead [data-ask]').click();
+    await audit(page, 'home with assistant ' + width);
+    if (width === 390) {
+      assert(await panel.evaluate(el => el.getBoundingClientRect().width === innerWidth && el.matches(':modal')));
+      for (let i = 0; i < 14; i++) await page.keyboard.press('Tab');
+      assert(await page.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement.closest('#assistant-panel'))), 'focus stays in the full-screen panel');
+    }
     await page.keyboard.press('Escape');
-    await preview.waitFor({state:'hidden'});
-    assert(await trigger.evaluate(el=>el===document.activeElement));
-    assert(await page.evaluate(()=>getComputedStyle(document.body).overflow!=='hidden'));
-    await trigger.click();
-    await page.mouse.click(3,3);
-    await preview.waitFor({state:'hidden'});
-    await trigger.click();
-    await dismiss.click();
-    await preview.waitFor({state:'hidden'});
-    for (const link of await preview.locator('a[href="#contact"]').all()) {
-      await trigger.click();
-      assert.equal(await preview.locator('.sheets').evaluate(el=>el.scrollTop),0);
-      if (await link.evaluate(el=>el.classList.contains('solid'))) {
-        await preview.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
-        await audit(page,'summit preview '+width);
-      } else {
-        await preview.locator('.jump').click();
-        assert(await preview.locator('h3').evaluate(el=>el===document.activeElement));
-      }
-      await link.click();
-      await preview.waitFor({state:'hidden'});
-      await page.waitForURL('**/#contact');
-      assert(await page.locator('#contact').evaluate(el=>el===document.activeElement && el.getBoundingClientRect().top < innerHeight));
-      await page.goto(origin+'/#stories');
-    }
   }
-  await trigger.click();
-  for(const width of [320,360,390,540,768,791,820,990,991,1024,1280,1440]) {
-    await page.setViewportSize({width,height:800});
-    assert(await preview.evaluate(d=>['.sheets','.headline','.buttons','.tiles'].every(s=>{
-      const el=d.querySelector(s);
-      return el.scrollWidth<=el.clientWidth+1;
-    }) && d.querySelector('.dismiss').getBoundingClientRect().right<=innerWidth), 'preview fits '+width);
-  }
-  for(const tile of await preview.locator('.tile').all()) {
-    const href = await tile.getAttribute('href');
-    await tile.click();
-    await page.waitForURL('**'+href);
-    assert.equal(await page.locator(':target.photo-card').count(),1);
-    await page.goto(origin+'/#stories');
-    await trigger.click();
-  }
-  console.log('Summit preview focus, keyboard, closing, contact actions, gallery links and accessibility passed.');
+  done('Automated accessibility audit at 1440 and 390 px, with and without the assistant');
 
-  // The summit gallery is a real page: reachable from the home page, on refresh and by direct address.
-  await page.setViewportSize({width:1440, height:900});
-  await preview.getByRole('link', { name: 'View full summit story' }).click();
-  await page.waitForURL('**'+event.page);
-  const heading = event.name+' '+event.year;
-  assert.equal(await page.locator('h1').innerText(), heading);
-  await page.reload();
-  assert.equal(await page.locator('h1').innerText(), heading);
-  assert.match(await page.title(), /Bengaluru Tech Summit 2026/);
-  assert.equal(await page.locator('meta[property="og:image"]').getAttribute('content'), summitGallery[0].src);
-  const fullSizes = new Set(summitGallery.map(p => p.src));
-  const requested = [];
-  const direct = await context.newPage();
-  watch(direct);
-  direct.on('request', r => requested.push(new URL(r.url()).pathname));
-  await direct.goto(origin+event.page.replace(/\/$/, ''), { waitUntil:'load' });
-  assert.equal(await direct.locator('h1').innerText(), heading);
-  await direct.evaluate(async () => { window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 400)); });
-  await direct.waitForLoadState('networkidle');
-  assert(!requested.some(path => fullSizes.has(path)), 'full-size gallery photos load only when opened');
-  assert.equal(await direct.locator('nav a[href="/#enterprise"]').count(), 1);
-  const backLinks = await direct.locator('a[href="/#stories"]').count();
-  assert(backLinks >= 2, 'return links to the summit section');
-  await checkContact(direct);
-  for (const href of [links.business, links.career, links.meeting, links.email, profile.linkedin]) assert(await direct.locator(`a[href="${href}"]`).count() >= 1, href);
-  for (const hash of await direct.locator('a[href^="#"]').evaluateAll(as => as.map(a => a.getAttribute('href')))) assert.equal(await direct.locator(hash).count(), 1, hash);
-  const heroTrigger = direct.locator('[data-viewer-open="summit"]').first();
-  await heroTrigger.click();
-  await direct.locator('.viewer-image').evaluate(img => img.decode());
-  assert.deepEqual(requested.filter(path => fullSizes.has(path)), [summitGallery[0].src]);
-  await direct.keyboard.press('Escape');
-  // Every photo opens, shows its caption and returns focus; captions stay visible on the page.
-  const triggers = direct.locator('[data-viewer-open="summit"]');
-  assert.equal(await triggers.count(), summitGallery.length);
-  assert.equal(await direct.locator('.photo-card figcaption h3').count(), summitGallery.length - 1);
-  for (let i = 0; i < summitGallery.length; i++) {
-    await viewPhoto(direct, triggers.nth(i), summitGallery[i], (i+1)+' of '+summitGallery.length, i % 2 ? 'button' : 'Escape');
-  }
-  // Keyboard and button navigation wrap around the gallery.
-  const title = direct.locator('.viewer-title');
-  await triggers.first().press('Enter');
-  for (const item of summitGallery) {
-    assert.equal(await title.innerText(), item.title);
-    await direct.keyboard.press('ArrowRight');
-  }
-  assert.equal(await title.innerText(), summitGallery[0].title);
-  await direct.keyboard.press('ArrowRight');
-  assert.equal(await title.innerText(), summitGallery[1].title);
-  await direct.keyboard.press('ArrowLeft');
-  await direct.keyboard.press('ArrowLeft');
-  assert.equal(await title.innerText(), summitGallery.at(-1).title);
-  await direct.getByRole('button', { name: 'Next photo' }).click();
-  assert.equal(await title.innerText(), summitGallery[0].title);
-  await direct.keyboard.press('Tab');
-  assert(await direct.evaluate(() => document.activeElement.closest('dialog.viewer') !== null), 'focus stays inside the viewer');
-  await audit(direct, 'summit viewer open');
-  await direct.keyboard.press('Escape');
-  for (const width of [320,375,390,768,1024,1440,1920]) {
-    await direct.setViewportSize({width, height:900});
-    if (!await direct.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) errors.push('summit '+width+' overflow');
-  }
-  for (const width of [1440,390]) {
-    await direct.setViewportSize({width, height:880});
-    await direct.evaluate(() => window.scrollTo(0,0));
-    await audit(direct, 'summit '+width);
-  }
-  console.log('Summit page route, gallery viewer, keyboard navigation and accessibility passed.');
+  // ---- Motion
+  const moving = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const live = await moving.newPage();
+  watch(live);
+  await live.goto(origin);
+  await live.waitForTimeout(1500);
+  assert(await live.evaluate(() => [...document.querySelectorAll('.hero *')].every(el => el.getAnimations().every(a => a.playState !== 'running'))), 'the opening settles');
+  await live.locator('.markets').scrollIntoViewIfNeeded();
+  await live.locator('.globe-motion').click();
+  assert.equal(await live.locator('.globe-motion').innerText(), 'Resume globe');
+  await live.locator('.markets li').nth(4).hover();
+  await live.locator('.pin-label.market b', { hasText: 'Sydney' }).waitFor();
+  const shift = await live.evaluate(() => new Promise(resolve => {
+    let total = 0;
+    new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) total += e.value; }).observe({ type: 'layout-shift', buffered: true });
+    setTimeout(() => resolve(total), 300);
+  }));
+  assert(shift < .05, 'layout shift ' + shift);
+  await moving.close();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(origin);
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0, 'reduced motion shows a still page');
+  assert(await page.locator('.globe-motion').isHidden());
+  done('Motion settles, can be paused, causes no layout shift and stops for reduced motion');
 
-  // Touch: tap a photo, swipe to the next one, close with the close button.
-  const phone = await browser.newContext({ viewport:{width:390, height:844}, hasTouch:true, isMobile:true, deviceScaleFactor:2, reducedMotion:'reduce' });
+  // ---- Without JavaScript
+  const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
+  const still = await plain.newPage();
+  await still.goto(origin);
+  assert(await still.locator('#navigation').isVisible());
+  assert(await still.getByText(career.about[2]).isVisible());
+  await plain.close();
+
+  // ---- Summit gallery page
+  await page.goto(origin + event.page.replace(/\/$/, ''));
+  assert.equal(await page.locator('h1').innerText(), `${event.name} ${event.year}`);
+  const photos = page.locator('[data-viewer-open=summit]');
+  assert.equal(await photos.count(), summitGallery.length);
+  await photos.first().press('Enter');
+  for (const photo of summitGallery) {
+    await page.locator('.viewer-image').evaluate(img => img.decode());
+    assert.equal(await page.locator('.viewer-title').innerText(), photo.title);
+    await page.keyboard.press('ArrowRight');
+  }
+  assert.equal(await page.locator('.viewer-title').innerText(), summitGallery[0].title);
+  await audit(page, 'viewer');
+  await page.keyboard.press('Escape');
+  for (const width of [320, 390, 620, 768, 900, 1024, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    if (!await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)) problems.push('gallery overflows at ' + width);
+  }
+  for (const width of [1440, 390]) { await page.setViewportSize({ width, height: 880 }); await audit(page, 'gallery ' + width); }
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   const touch = await phone.newPage();
   watch(touch);
-  await touch.goto(origin+event.page, { waitUntil:'load' });
-  // Touch every image and test both ends of the photo sequence.
-  const cards = touch.locator('[data-viewer-open="summit"]');
+  await touch.goto(origin + event.page);
+  await touch.locator('[data-viewer-open=summit]').first().tap();
   const stage = touch.locator('[data-stage]');
-  const nextTitle = touch.locator('.viewer-title');
-  const swipe = async (from, to) => {
-    await stage.dispatchEvent('pointerdown', { pointerType:'touch', clientX:from, clientY:300, isPrimary:true });
-    await stage.dispatchEvent('pointerup', { pointerType:'touch', clientX:to, clientY:310, isPrimary:true });
-  };
-  for (const [i, item] of summitGallery.entries()) {
-    await cards.nth(i).tap();
-    await touch.locator('.viewer-image').evaluate(img => img.decode());
-    assert.equal(await nextTitle.innerText(), item.title);
-    await swipe(300,110);
-    assert.equal(await nextTitle.innerText(), summitGallery[(i+1)%summitGallery.length].title);
-    await swipe(110,300);
-    assert.equal(await nextTitle.innerText(), item.title);
-    await touch.locator('.viewer-image').evaluate(img => img.decode());
-    assert(await touch.locator('.viewer-image').evaluate(img => img.getBoundingClientRect().right <= innerWidth + 1));
-    await touch.getByRole('button', { name: 'Close photo viewer' }).tap();
-    await touch.locator('dialog.viewer').waitFor({ state:'hidden' });
-  }
-  await touch.goto(origin);
-  await touch.locator('.award-photo').tap();
-  await touch.locator('.viewer-image').evaluate(img => img.decode());
-  const zoom = touch.locator('[data-zoom]');
-  const initial = await zoom.boundingBox();
-  await zoom.tap();
-  await stage.evaluate(el => el.scrollTo(el.scrollWidth, el.scrollHeight));
-  // Wait for the button's temporary :active press scale to release before measuring.
-  await touch.waitForFunction(() => getComputedStyle(document.querySelector('[data-zoom]')).transform === 'none');
-  assert.deepEqual(await zoom.boundingBox(), initial, 'zoom control stays in view when panning');
-  assert.equal(await zoom.getAttribute('aria-pressed'), 'true');
-  await zoom.tap();
-  assert.equal(await zoom.getAttribute('aria-pressed'), 'false');
-  await touch.getByRole('button', { name:'Close photo viewer' }).tap();
+  await stage.dispatchEvent('pointerdown', { pointerType: 'touch', clientX: 300, clientY: 300, isPrimary: true });
+  await stage.dispatchEvent('pointerup', { pointerType: 'touch', clientX: 110, clientY: 305, isPrimary: true });
+  assert.equal(await touch.locator('.viewer-title').innerText(), summitGallery[1].title);
   await phone.close();
-  console.log('Touch tap, swipe and close passed.');
+  done('Summit gallery: route, viewer, keyboard, touch and accessibility');
 
-  assert.deepEqual(errors,[]);
-  console.log('Checks passed.');
+  assert.deepEqual(problems, []);
+  console.log('All browser checks passed.');
 } finally {
   await browser.close();
+  site.server.close();
 }

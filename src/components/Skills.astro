@@ -1,0 +1,79 @@
+---
+import Contact from '@lucide/astro/icons/contact-round';
+import Database from '@lucide/astro/icons/database';
+import Radar from '@lucide/astro/icons/radar';
+import Sheet from '@lucide/astro/icons/sheet';
+import Workflow from '@lucide/astro/icons/workflow';
+import { skills, tools } from '../profile';
+const icons = { contact: Contact, database: Database, radar: Radar, sheet: Sheet, workflow: Workflow };
+---
+<section id="skills" aria-labelledby="skills-heading">
+  <div class="wrap band">
+    <div class="head">
+      <h2 id="skills-heading">How I work</h2>
+      <p class="lead">I track what each client needs, who’s handling the request and when I owe them an update.</p>
+    </div>
+    <div class="ledger">
+      {skills.map(group => (
+        <article>
+          <h3>{group.name}</h3>
+          <p>{group.copy}</p>
+          <ul>{group.items.map(item => <li>{typeof item === 'string' ? item : item.label}</li>)}</ul>
+        </article>
+      ))}
+    </div>
+    <h2 class="tools-title">Tools I use</h2>
+    <div class="tools">
+      {tools.map(({ group, items }) => (
+        <div class="tool-group">
+          <h3>{group}</h3>
+          <ul>
+            {items.map(tool => {
+              const Icon = tool.icon && icons[tool.icon];
+              return <li>
+                <span class="tool-mark">{tool.logo ? <img src={'/tools/' + tool.logo} alt="" width="28" height="28" loading="lazy" decoding="async"/> : Icon && <Icon size={25} aria-hidden="true"/>}</span>
+                <div><h4>{tool.name}</h4><p>{tool.note}</p></div>
+              </li>;
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+<style>
+  #skills{background:linear-gradient(var(--parchment),var(--ivory) 70%)}
+  .head{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:18px clamp(28px,5vw,96px);align-items:end}
+  .ledger{margin-top:clamp(30px,3.6vw,64px);border-bottom:1px solid var(--stone)}
+  .ledger article{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3.6fr) minmax(0,4.4fr);gap:8px var(--gap);padding-block:clamp(20px,2.1vw,38px);border-top:1px solid var(--stone)}
+  .ledger h3{font-size:clamp(1.55rem,1.9vw,2.15rem)}
+  .ledger p{color:var(--soft)}
+  .ledger li{display:inline}
+  .ledger li:not(:last-child)::after{content:" / ";color:#8d8371}
+  .tools-title{margin-top:var(--band)}
+  .tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap);margin-top:clamp(40px,4.4vw,78px)}
+  .tool-group{position:relative;padding:clamp(20px,1.7vw,32px);background:var(--card);box-shadow:var(--lift)}
+  /* Index cards with a tab */
+  .tool-group::before{content:"";position:absolute;left:0;bottom:calc(100% - 1px);width:56%;height:18px;background:var(--mid);clip-path:polygon(0 100%,0 0,88% 0,100% 100%)}
+  .tool-group{border-top:4px solid var(--mid)}
+  .tool-group:nth-child(1){--mid:var(--blue-mid)}
+  .tool-group:nth-child(2){--mid:var(--clay-mid)}
+  .tool-group:nth-child(3){--mid:var(--sage-mid)}
+  .tool-group:nth-child(4){--mid:#b69c5f}
+  .tool-group h3{font-size:clamp(1.55rem,1.9vw,2.15rem)}
+  .tool-group li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;padding-block:14px;border-top:1px solid var(--rule)}
+  .tool-group ul{margin-top:14px}
+  .tool-mark{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--stone);background:#fff}
+  .tool-mark img{width:28px;height:28px;object-fit:contain}
+  .tool-group p{font-size:.96rem;line-height:1.42;color:var(--soft)}
+  @media(max-width:1100px){.tools{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:46px}}
+  @media(max-width:860px){.head,.ledger article{grid-template-columns:100%}}
+  @media(max-width:560px){.tools{grid-template-columns:100%}}
+  @media(prefers-reduced-motion:no-preference){
+    .tool-group{transition:transform .5s var(--ease),filter .35s}
+    @media(hover:hover){
+      .tool-group:hover{transform:translateY(-10px)}
+      .tools:has(.tool-group:hover) .tool-group:not(:hover){filter:saturate(.35)}
+    }
+  }
+</style>

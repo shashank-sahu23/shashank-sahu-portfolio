@@ -7,20 +7,24 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview --host 0.0.0.0",
-    "test": "node tests/check.mjs",
-    "portable": "node scripts/portable.mjs"
+    "test": "node --test tests/backend.test.mjs && node tests/check.mjs",
+    "portable": "node scripts/portable.mjs",
+    "check": "tsc -p tsconfig.server.json",
+    "preview:full": "node tests/server.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "^6.0.1",
-    "@fontsource-variable/newsreader": "^6.0.2",
-    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
-    "@fontsource/instrument-serif": "^6.0.0",
+    "@fontsource-variable/cabin": "^6.0.2",
+    "@fontsource-variable/libre-caslon-condensed": "^6.0.2",
     "@fontsource/windsong": "^6.0.1",
     "@lucide/astro": "^1.96.0",
+    "@netlify/blobs": "^11.1.15",
+    "@netlify/functions": "^7.1.1",
     "astro": "^7.5.4"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "playwright": "^1.66.1"
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2"
   }
 }

@@ -1,5 +1,5 @@
 // A follow-the-sun globe on a plain 2D canvas. The day and night sides show where the sun is right now.
-// The canvas is decorative: every market and its local time is also in the page as ordinary buttons.
+// The canvas is decorative: every market and its local time is also in the page as text.
 export interface Place { lat: number; lng: number }
 interface Options {
   canvas: HTMLCanvasElement;
@@ -102,12 +102,12 @@ export function createGlobe({ canvas, home, markets, homeTag, marketTag, onPick 
         const light = x * sx + y * sy + z * sz;
         const k = clamp((light + .13) / .3, 0, 1), day = k * k * (3 - 2 * k), rim = (1 - z) ** 1.6;
         const dusk = .8 * Math.exp(-(((light - .01) / .1) ** 2));
-        const r = (25 - 9 * rim) * (1 - day) + (252 - 62 * rim) * day;
-        const g = (37 - 11 * rim) * (1 - day) + (252 - 43 * rim) * day;
-        const b = (84 - 20 * rim) * (1 - day) + (254 - 6 * rim) * day;
-        data[at] = r + (255 - r) * dusk;
-        data[at + 1] = g + (132 - g) * dusk;
-        data[at + 2] = b + (78 - b) * dusk;
+        const r = (45 - 14 * rim) * (1 - day) + (253 - 70 * rim) * day;
+        const g = (76 - 22 * rim) * (1 - day) + (249 - 48 * rim) * day;
+        const b = (108 - 26 * rim) * (1 - day) + (238 - 22 * rim) * day;
+        data[at] = r + (214 - r) * dusk;
+        data[at + 1] = g + (128 - g) * dusk;
+        data[at + 2] = b + (98 - b) * dusk;
         data[at + 3] = 255;
       }
     }
@@ -136,7 +136,7 @@ export function createGlobe({ canvas, home, markets, homeTag, marketTag, onPick 
     const alpha = [.34, .62, .92];
     groups.forEach((path, i) => {
       ctx.globalAlpha = alpha[i % 3];
-      ctx.fillStyle = i < 3 ? '#6179ad' : '#ffc6a3';
+      ctx.fillStyle = i < 3 ? '#6d87a0' : '#f2d9b5';
       ctx.fill(path);
     });
     ctx.globalAlpha = 1;
@@ -157,19 +157,19 @@ export function createGlobe({ canvas, home, markets, homeTag, marketTag, onPick 
   function paintRoutes() {
     ctx.lineCap = ctx.lineJoin = 'round';
     ctx.lineWidth = 1.1;
-    ctx.strokeStyle = 'rgb(249 87 22 / 34%)';
+    ctx.strokeStyle = 'rgb(154 62 37 / 38%)';
     routes.forEach((points, i) => { if (i !== selected) trace(points); });
     ctx.lineWidth = 7;
-    ctx.strokeStyle = 'rgb(249 87 22 / 17%)';
+    ctx.strokeStyle = 'rgb(198 106 75 / 22%)';
     trace(routes[selected]);
     ctx.lineWidth = 2.3;
-    ctx.strokeStyle = '#f95716';
+    ctx.strokeStyle = '#b84f2f';
     trace(routes[selected]);
     if (!playing) return;
     // A signal travels along the route and back.
     const phase = clock / 1700 % 2, head = Math.round((phase < 1 ? phase : 2 - phase) * 72), back = phase < 1 ? -9 : 9;
     ctx.lineWidth = 3.4;
-    ctx.strokeStyle = '#ffe1d2';
+    ctx.strokeStyle = '#fff3e4';
     trace(routes[selected], Math.min(head, head + back), Math.max(head, head + back));
   }
 
@@ -192,13 +192,13 @@ export function createGlobe({ canvas, home, markets, homeTag, marketTag, onPick 
         const wave = (clock / 2200 + i * .21) % 1;
         ctx.beginPath();
         ctx.arc(cx, cy, 5 + wave * 15, 0, 7);
-        ctx.fillStyle = `rgb(18 168 115 / ${.38 * (1 - wave)})`;
+        ctx.fillStyle = `rgb(70 125 92 / ${.38 * (1 - wave)})`;
         ctx.fill();
       }
-      ring(cx, cy, chosen ? 6 : 4.2, open[i] ? '#12a873' : '#fff', open[i] ? '#fff' : '#66718c', chosen ? 2.6 : 1.8);
+      ring(cx, cy, chosen ? 6 : 4.2, open[i] ? '#4b8460' : '#fffdf8', open[i] ? '#fffdf8' : '#5d6670', chosen ? 2.6 : 1.8);
     });
     const [x, y, z] = place(homeVec);
-    if (z > .02) ring(px(x), py(y), 6.5, '#f95716', '#fff', 2.8);
+    if (z > .02) ring(px(x), py(y), 6.5, '#9a3e25', '#fffdf8', 2.8);
   }
 
   function setTag(tag: HTMLElement, v: Vec) {

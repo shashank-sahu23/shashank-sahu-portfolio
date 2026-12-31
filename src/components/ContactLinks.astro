@@ -14,24 +14,21 @@ const external = { target: '_blank', rel: 'noopener noreferrer' };
 <div class="contact-links">
   {intents.map(({ label, chat, email }) => (
     <div class="contact-intent">
-      <a class="contact-action" href={chat || email} {...(chat ? external : {})}
-        title={chat ? label + ' on WhatsApp' : undefined}>
-        {label}{chat && <span class="sr-only"> on WhatsApp (opens in a new tab)</span>}
-        <ArrowUpRight/>
+      <a class="contact-action" href={chat || email} {...(chat ? external : {})}>
+        <span>{label}{chat && <small> on WhatsApp<span class="sr-only"> (opens in a new tab)</span></small>}</span>
+        <ArrowUpRight aria-hidden="true"/>
       </a>
-      {chat && <a class="email-option" href={email} aria-label={label + ' by email'} title={label + ' by email'}>
-        <Mail size={18}/>
-      </a>}
+      {chat && <a class="email-option" href={email} aria-label={label + ' by email'} title={label + ' by email'}><Mail size={19} aria-hidden="true"/></a>}
     </div>
   ))}
   <address>
-    <a href={links.email}><Mail size={19}/>{profile.email}</a>
-    <a href={links.whatsapp || links.call} {...(links.whatsapp ? external : {})}
-      title={links.whatsapp ? 'Message on WhatsApp' : undefined}>
-      <Phone size={18}/>{profile.phone}
-      {links.whatsapp && <span class="sr-only"> on WhatsApp (opens in a new tab)</span>}
+    <a href={links.email}><Mail size={19} aria-hidden="true"/>{profile.email}</a>
+    <a href={links.whatsapp || links.call} {...(links.whatsapp ? external : {})}>
+      <Phone size={18} aria-hidden="true"/>{profile.phone}
+      {links.whatsapp && <Fragment> on WhatsApp<span class="sr-only"> (opens in a new tab)</span></Fragment>}
     </a>
-    <a href={profile.linkedin} {...external}><LinkedIn/>LinkedIn <ArrowUpRight size={16}/></a>
+    <a href={links.call}>Phone call</a>
+    <a href={profile.linkedin} {...external}><LinkedIn/>LinkedIn<span class="sr-only"> (opens in a new tab)</span></a>
   </address>
   <slot/>
 </div>

@@ -1,8 +1,8 @@
 // Make self-contained private copies of the production build for local review.
 // Each page becomes one HTML file with its assets embedded; the files link to each other by relative path,
-// so keep them together in the same folder.
+// so keep them together in the same folder. The enquiry forms and the live assistant need the hosted site.
 import { readFileSync, mkdirSync, writeFileSync, readdirSync } from 'node:fs';
-import { extname, basename } from 'node:path';
+import { extname, basename, posix } from 'node:path';
 import assert from 'node:assert/strict';
 
 const mime = {
@@ -13,6 +13,11 @@ function embed(path) {
   const type = mime[extname(path)];
   assert(type, 'Unsupported asset '+path);
   return 'data:'+type+';base64,'+readFileSync('dist'+path).toString('base64');
+}
+// Pages share one small script. A module can import it from a data URL, so it travels inside each file.
+function script(path) {
+  return readFileSync('dist'+path,'utf8').replace(/\b(from|import)(\s*\(?)["'](\.\.?\/[^"']+\.js)["']/g, (_, word, gap, file) =>
+    word+gap+'"data:text/javascript;base64,'+Buffer.from(script(posix.join(posix.dirname(path), file))).toString('base64')+'"');
 }
 const pages = [
   { route: '/', source: 'dist/index.html', output: 'Shashank-Sahu-Portfolio.html' },
@@ -35,9 +40,7 @@ for (const { source, output } of pages) {
       return '<style>'+css+'</style>';
     })
     .replace(/<script type="module" src="(\/[^"]+\.js)"><\/script>/g, (_,path)=>{
-      const js=readFileSync('dist'+path,'utf8');
-      assert(!/\b(?:from|import)\s*\(?["']/.test(js),'Script '+path+' depends on another file');
-      return '<script type="module">'+js.replaceAll('</script','<\\/script')+'</script>';
+      return '<script type="module">'+script(path).replaceAll('</script','<\\/script')+'</script>';
     })
     .replace(/ srcset="[^"]+" sizes="[^"]+"/g,'')
     .replace(/src="(\/[^"]+)"/g,(_,path)=>'src="'+embed(path)+'"')

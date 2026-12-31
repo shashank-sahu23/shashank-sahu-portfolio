@@ -1,0 +1,37 @@
+---
+import Send from '@lucide/astro/icons/send';
+import { fields, type Kind } from '../enquiry';
+import { fieldMarkup } from '../form-markup';
+import { profile } from '../profile';
+interface Props { kind: Exclude<Kind, 'question'>; title: string; action: string; email: string; optional: string }
+const { kind, title, action, email, optional } = Astro.props;
+const first = fields[kind].filter(f => !f.extra).map(f => fieldMarkup(kind, f, kind)).join('');
+const extra = fields[kind].filter(f => f.extra).map(f => fieldMarkup(kind, f, kind)).join('');
+---
+<div class="letter">
+  <form data-kind={kind} data-email={email} method="post" action="/api/enquiry" aria-label={title}>
+    <p class="letter-open" aria-hidden="true">Dear Shashank,</p>
+    <div class="fields">
+      <Fragment set:html={first}/>
+      <h4 class="fields-title">{optional} <span>All optional</span></h4>
+      <Fragment set:html={extra}/>
+    </div>
+    <div class="trap" aria-hidden="true"><label>Website <input type="text" name="" tabindex="-1" autocomplete="off"/></label></div>
+    <div class="form-foot">
+      <p class="form-status" role="status"></p>
+      <button class="button" type="submit">{action} <Send size={18} aria-hidden="true"/></button>
+      <p class="privacy">Your details are saved so {profile.name.split(' ')[0]} can read and answer your enquiry. They aren’t published, sold or shown to other visitors. To have them deleted, email him with your reference.</p>
+      <noscript><p class="privacy">This form needs JavaScript. You can <a class="link" href={email}>send an email</a> instead.</p></noscript>
+    </div>
+  </form>
+  <div class="form-done" tabindex="-1" hidden>
+    <h3>Your enquiry is saved</h3>
+    <p>Reference: <span class="reference"></span></p>
+    <p class="text">Received <span class="received"></span>. Keep the reference in case you follow up by email.</p>
+    <button type="button" class="button quiet">Write another</button>
+  </div>
+</div>
+<script>
+  import { wireForm } from '../scripts/enquiry-form';
+  document.querySelectorAll<HTMLFormElement>('.letter form[data-kind]').forEach(form => wireForm(form));
+</script>

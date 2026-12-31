@@ -3,7 +3,7 @@ node_modules/
 dist/
 .env
 .env.*
+!.env.example
 .DS_Store
 test-results/
 portable/
-design/expertise/render-*.png

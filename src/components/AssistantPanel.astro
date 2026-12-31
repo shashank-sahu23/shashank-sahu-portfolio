@@ -1,0 +1,107 @@
+---
+import ArrowUp from '@lucide/astro/icons/arrow-up';
+import Mic from '@lucide/astro/icons/mic';
+import MicOff from '@lucide/astro/icons/mic-off';
+import PhoneOff from '@lucide/astro/icons/phone-off';
+import VolumeX from '@lucide/astro/icons/volume-x';
+import X from '@lucide/astro/icons/x';
+import { saved, sections } from '../knowledge';
+import { links } from '../profile';
+const data = {
+  saved: saved.map(({ ask, words, answer, section }) => ({ ask, words, answer, href: '#' + section, label: sections[section] })),
+  email: links.business, careerEmail: links.career,
+};
+---
+<dialog id="assistant-panel" aria-labelledby="panel-title" data-call="off">
+  <header>
+    <div>
+      <h2 id="panel-title">Shashank’s AI Assistant</h2>
+      <p>AI software, not Shashank. It can make mistakes.</p>
+    </div>
+    <button type="button" class="round" data-close aria-label="Close the assistant"><X size={21} aria-hidden="true"/></button>
+  </header>
+  <div class="log" role="log" aria-label="Conversation" tabindex="0">
+    <div class="message assistant"><p>Hello! Ask me about services, engagement models or Shashank’s experience. I can also prepare an enquiry for you to check and send.</p></div>
+    <p class="saved-note note" hidden>The live assistant isn’t connected yet, so you’ll get saved answers. Questions without one can go to Shashank.</p>
+  </div>
+  <div class="call">
+    <p class="call-status" role="status" hidden></p>
+    <div class="call-controls" hidden>
+      <button type="button" data-mute aria-pressed="false"><MicOff size={18} aria-hidden="true"/>Mute</button>
+      <button type="button" data-quiet disabled><VolumeX size={18} aria-hidden="true"/>Stop speaking</button>
+      <button type="button" class="end" data-end><PhoneOff size={18} aria-hidden="true"/>End call</button>
+    </div>
+  </div>
+  <form class="composer">
+    <label class="sr-only" for="assistant-input">Your message</label>
+    <textarea id="assistant-input" rows="1" maxlength="4000" placeholder="Type a message" enterkeyhint="send"></textarea>
+    <button type="submit" class="round send" aria-label="Send message"><ArrowUp size={21} aria-hidden="true"/></button>
+  </form>
+  <button type="button" class="talk" data-talk><Mic size={19} aria-hidden="true"/>Talk to the assistant</button>
+  <p class="privacy">Questions and transcripts are saved and sent to Shashank so he can follow up. They’re deleted after 90 days. Your voice is processed live by the AI provider and isn’t recorded here. Please don’t share confidential details.</p>
+</dialog>
+<script type="application/json" id="assistant-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')}></script>
+<script>import '../scripts/assistant';</script>
+
+<style is:global>
+  #assistant-panel{
+    position:fixed;z-index:30;inset:auto clamp(12px,1.6vw,30px) clamp(12px,1.6vw,30px) auto;width:min(450px,calc(100vw - 24px));height:min(740px,calc(100dvh - 104px));max-width:none;max-height:none;
+    margin:0;padding:0;border:1px solid var(--stone);border-radius:8px;color:var(--ink);background:var(--card);box-shadow:0 3px 8px #3b2f1a1f,0 34px 70px -24px #3b2f1a8c;font-size:1rem;overflow:hidden
+  }
+  #assistant-panel[open]{display:flex;flex-direction:column}
+  #assistant-panel>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 14px 14px 22px;border-bottom:1px solid var(--rule);background:var(--parchment)}
+  #assistant-panel>header::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:var(--airmail)}
+  #assistant-panel h2{font-size:1.68rem;letter-spacing:-.02em}
+  #assistant-panel>header p{margin-top:3px;font-size:.94rem;color:var(--soft)}
+  #assistant-panel .round{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%}
+  #assistant-panel .log{flex:1;min-height:90px;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:flex-start;gap:11px;padding:18px 18px 22px}
+  #assistant-panel .log:focus-visible{outline-offset:-4px}
+  .message{max-width:88%;padding:10px 15px;border-radius:4px 16px 16px;background:var(--ivory);line-height:1.5}
+  .message p{white-space:pre-line}
+  .message.user{align-self:flex-end;border-radius:16px 4px 16px 16px;color:#fff;background:var(--blue)}
+  .message[data-saved]::after{content:attr(data-saved);display:block;margin-top:6px;font-size:.88rem;color:var(--soft)}
+  .message.waiting p::before{content:"…";font-weight:700}
+  .message.unheard{opacity:.85;font-style:italic}
+  #assistant-panel .note{align-self:stretch;padding:10px 14px;font-size:.96rem;line-height:1.45;color:var(--ink);background:var(--clay-tint)}
+  .chip{display:inline-flex;align-items:center;min-height:44px;padding:4px 16px;border:1px solid var(--blue);border-radius:22px;font-weight:620;color:var(--blue)}
+  .draft{align-self:stretch;padding:18px;border:1.5px solid var(--blue-mid)}
+  .draft h3{font-size:1.45rem}
+  .draft .intro{margin-top:4px;font-size:.96rem;line-height:1.45;color:var(--soft)}
+  .draft .fields{grid-template-columns:100%;gap:0;margin-top:16px;--accent:var(--blue);--tint:var(--blue-tint)}
+  .draft .field.short{grid-column:1}
+  .draft .field textarea{min-height:99px}
+  .draft .form-foot{margin-top:18px;--accent:var(--blue)}
+  .call{padding-inline:18px}
+  .call-status{display:flex;align-items:center;gap:11px;padding:10px 0;font-weight:640;line-height:1.35;border-top:1px solid var(--rule)}
+  .call-status::before{content:"";flex:none;width:13px;height:13px;border-radius:50%;background:var(--sage)}
+  .call-status[data-state=thinking]::before,.call-status[data-state=connecting]::before{background:var(--stone)}
+  .call-status[data-state=speaking]::before{background:var(--clay-mid)}
+  .call-status:is([data-state=error],[data-state=stopped])::before{border-radius:2px;background:var(--soft)}
+  .call-controls{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:12px}
+  .call-controls button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:4px 13px;border:1px solid var(--ink);border-radius:22px;font-weight:600;font-size:.96rem}
+  .call-controls button[aria-pressed=true]{color:#fff;background:var(--ink)}
+  .call-controls button:disabled{color:#666c74;border-color:var(--stone);cursor:default}
+  .call-controls .end{color:#fff;background:var(--clay);border-color:var(--clay)}
+  .composer{display:flex;align-items:flex-end;gap:8px;margin:0 14px;padding:6px;border:1.5px solid #7d766a;border-radius:6px;background:#fff}
+  .composer textarea{flex:1;min-width:0;min-height:44px;padding:10px 8px;border:0;outline:0;resize:none;font-size:max(16px,1rem);line-height:1.45;background:none}
+  .composer:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+  .composer ::placeholder{color:#5f656c;opacity:1}
+  .composer .send{color:#fff;background:var(--blue)}
+  .composer[data-busy] .send{opacity:.6}
+  #assistant-panel .talk{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;margin:9px 14px 0;border:1px solid var(--sage);border-radius:6px;font-weight:640;color:var(--sage)}
+  #assistant-panel>.privacy{padding:10px 18px 14px;font-size:.84rem;line-height:1.4;max-width:none}
+  @media(hover:hover){#assistant-panel .talk:hover{color:#fff;background:var(--sage)}#assistant-panel [data-close]:hover{background:var(--stone)}.chip:hover{color:#fff;background:var(--blue)}}
+  @media(max-width:900px){
+    #assistant-panel{inset:0;width:100%;height:100dvh;border:0;border-radius:0}
+    #assistant-panel::backdrop{background:#23272e80}
+    html:has(#assistant-panel[open]){overflow:hidden}
+  }
+  @media(max-height:560px){#assistant-panel>.privacy{display:none}}
+  @media(prefers-reduced-motion:no-preference){
+    #assistant-panel[open]{animation:arrive .42s var(--ease)}
+    @keyframes arrive{from{opacity:0;transform:translateY(26px)}}
+    .message.waiting p::before{animation:wait 1.1s ease-in-out infinite}
+    .call-status:is([data-state=listening],[data-state=speaking])::before{animation:wait 1.3s ease-in-out infinite}
+    @keyframes wait{50%{opacity:.35}}
+  }
+</style>

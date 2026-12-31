@@ -1,0 +1,146 @@
+---
+// The globe and the time in each market. All of the information is in the list. The globe follows it.
+import Globe from '@lucide/astro/icons/globe';
+import Pause from '@lucide/astro/icons/pause';
+import Play from '@lucide/astro/icons/play';
+import { home, markets } from '../profile';
+const point = (i: number, r: number) => [50 + r * Math.sin(i * Math.PI / 6), 50 - r * Math.cos(i * Math.PI / 6)].map(n => n.toFixed(1)).join(' ');
+---
+<div class="markets">
+  <div class="world" data-place={home.place} data-zone={home.zone} data-lat={home.lat} data-lng={home.lng}>
+    <canvas aria-hidden="true"></canvas>
+    <span class="pin-label home" aria-hidden="true"><b>{home.place}</b></span>
+    <span class="pin-label market" aria-hidden="true"><b>{markets[0].place}</b></span>
+    <button type="button" class="globe-motion" hidden><Pause size={16} aria-hidden="true"/><Play size={16} aria-hidden="true"/><span>Pause globe</span></button>
+  </div>
+  <div>
+    <ul aria-label="Local time in each market">
+      {markets.map(market => (
+        <li data-name={market.name} data-place={market.place} data-zone={market.zone} data-lat={market.lat} data-lng={market.lng}>
+          <svg class="clock" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="50" cy="50" r="46" stroke-width="3"/>
+            {Array.from({ length: 12 }, (_, i) => <path d={`M${point(i, i % 3 ? 38 : 34)}L${point(i, 40)}`} stroke-width={i % 3 ? 2 : 4}/>)}
+            <path class="hour" d="M50 54V29" stroke-width="6" stroke-linecap="round"/><path class="minute" d="M50 55V18" stroke-width="3.6" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <h4>{market.flag ? <img src={`/flags/${market.flag}.svg`} alt="" width="22" height="22"/> : <Globe size={20} aria-hidden="true"/>}{market.name}</h4>
+            <p class="now"><span class="time"></span> <span>in {market.place}</span></p>
+            <p class="state"></p>
+            <p class="shift"></p>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <p class="key">“Working hours” assumes 9 am to 6 pm, Monday to Friday, in the city shown. Public holidays aren’t included, and it doesn’t mean I’m available at every hour. I work from {home.place}.</p>
+  </div>
+</div>
+
+<script>
+  import { createGlobe } from '../globe';
+
+  const root = document.querySelector<HTMLElement>('.markets')!;
+  const world = root.querySelector<HTMLElement>('.world')!;
+  const items = [...root.querySelectorAll<HTMLElement>('li')];
+  const read = ({ dataset }: HTMLElement) => ({ name: dataset.name!, place: dataset.place!, zone: dataset.zone!, lat: Number(dataset.lat), lng: Number(dataset.lng) });
+  const home = read(world), markets = items.map(read);
+  const DAY = 1440, START = 540, END = 1080;
+
+  // Minutes between a zone and UTC. The browser’s time zone data handles daylight saving.
+  function offset(zone: string, now: Date) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric',
+    }).formatToParts(now).map(p => [p.type, Number(p.value)]));
+    return Math.round((Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) - now.getTime()) / 6e4);
+  }
+  function clock(minutes: number, always = false) {
+    const m = (minutes % DAY + DAY) % DAY, hour = Math.floor(m / 60);
+    return (hour % 12 || 12) + (always || m % 60 ? ':' + String(m % 60).padStart(2, '0') : '') + (hour < 12 ? '\u00a0am' : '\u00a0pm');
+  }
+  const put = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
+
+  const globe = createGlobe({
+    canvas: world.querySelector('canvas')!, home, markets,
+    homeTag: world.querySelector('.home')!, marketTag: world.querySelector('.market')!, onPick: index => choose(index),
+  });
+  function refresh() {
+    const now = new Date(), base = offset(home.zone, now);
+    const open = markets.map(({ zone }, i) => {
+      const shift = offset(zone, now), there = new Date(now.getTime() + shift * 6e4);
+      const minutes = there.getUTCHours() * 60 + there.getUTCMinutes(), day = there.getUTCDay();
+      const working = day > 0 && day < 6 && minutes >= START && minutes < END, item = items[i], gap = base - shift;
+      put(item.querySelector('.time')!, clock(minutes, true));
+      put(item.querySelector('.state')!, working ? 'Working hours' : day === 0 || day === 6 ? 'Weekend' : 'Outside working hours');
+      put(item.querySelector('.shift')!, `9 to 6 there is ${clock(START + gap)} to ${clock(END + gap)} in ${home.place}.`);
+      item.classList.toggle('open', working);
+      item.querySelector('.hour')!.setAttribute('transform', `rotate(${minutes / 2} 50 50)`);
+      item.querySelector('.minute')!.setAttribute('transform', `rotate(${minutes % 60 * 6} 50 50)`);
+      return working;
+    });
+    globe?.setOpen(open);
+  }
+  let selected = 0, visited = 1, tour = 0, handled = false, visible = false, paused = false;
+  function choose(index: number, byHand = true) {
+    if (byHand) handled = true;
+    if (index === selected && byHand) return;
+    selected = index;
+    items.forEach((item, i) => item.classList.toggle('shown', i === index));
+    put(world.querySelector('.market b')!, markets[index].place);
+    globe?.select(index);
+    schedule();
+  }
+  // One quiet tour of the eight markets, then the globe rests.
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const button = world.querySelector<HTMLButtonElement>('.globe-motion')!;
+  function schedule() {
+    clearTimeout(tour);
+    const moving = !paused && !reduced.matches;
+    if (moving && visible && !handled && visited < markets.length) tour = window.setTimeout(() => { visited++; choose((selected + 1) % markets.length, false); }, 4200);
+  }
+  function sync() {
+    button.hidden = reduced.matches || !globe;
+    button.classList.toggle('paused', paused);
+    put(button.querySelector('span')!, paused ? 'Resume globe' : 'Pause globe');
+    globe?.setPlaying(!paused && !reduced.matches);
+    schedule();
+  }
+  button.addEventListener('click', () => { paused = !paused; sync(); });
+  reduced.addEventListener('change', sync);
+  items.forEach((item, i) => item.addEventListener('pointerenter', () => choose(i)));
+  world.querySelector('canvas')!.addEventListener('pointerdown', () => { handled = true; schedule(); });
+  new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; globe?.setVisible(visible); schedule(); }, { threshold: .15 }).observe(world);
+  items[0].classList.add('shown');
+  if (!globe) world.hidden = true;
+  refresh();
+  sync();
+  setInterval(refresh, 10_000);
+</script>
+
+<style>
+  .markets{display:grid;grid-template-columns:minmax(0,5.2fr) minmax(0,6.8fr);gap:clamp(20px,3.4vw,70px);align-items:center;margin-top:clamp(14px,2vw,34px)}
+  .world{position:relative;width:100%;max-width:640px;aspect-ratio:1;margin-inline:auto}
+  .world::before{content:"";position:absolute;inset:auto 16% 1%;height:8%;border-radius:50%;background:radial-gradient(closest-side,#3b2f1a4d,transparent)}
+  canvas{position:relative;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .pin-label{position:absolute;left:0;top:0;pointer-events:none}
+  .pin-label b{position:absolute;left:0;bottom:15px;translate:-50%;white-space:nowrap;padding:5px 11px;font-size:.92rem;line-height:1.25;background:var(--card);box-shadow:0 3px 12px -3px #1f2a3a80}
+  .home b{bottom:auto;top:15px;color:#fff;background:var(--clay)}
+  .globe-motion{position:absolute;right:0;bottom:0;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px;border:1px solid #a89d88;border-radius:22px;font-size:.95rem;font-weight:600;background:var(--ivory)}
+  .globe-motion :global(svg:last-of-type),.paused :global(svg:first-of-type){display:none}
+  .paused :global(svg:last-of-type){display:block}
+  ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(12px,1.2vw,20px);padding:clamp(14px,1.2vw,22px) clamp(8px,1vw,18px);border-top:1px solid var(--stone)}
+  .clock{width:clamp(58px,5vw,82px);height:auto;color:var(--soft)}
+  .open .clock{color:var(--sage)}
+  h4{display:flex;align-items:center;gap:9px}
+  h4 img{border-radius:50%;box-shadow:0 0 0 1px #0002}
+  .now{line-height:1.4}
+  .time{font-weight:680;font-variant-numeric:tabular-nums}
+  .state{font-size:.96rem;line-height:1.4;font-weight:600;color:var(--soft)}
+  .open .state{color:var(--sage)}
+  .shift{font-size:.93rem;line-height:1.4;color:var(--soft)}
+  .key{margin-top:18px;padding-top:16px;border-top:1px solid var(--stone);font-size:.95rem;line-height:1.5;color:var(--soft)}
+  @media(max-width:1020px){.markets{grid-template-columns:100%}.world{max-width:520px}}
+  @media(max-width:560px){ul{grid-template-columns:100%}}
+  @media(hover:hover){li.shown{background:var(--tint)}}
+  @media(prefers-reduced-motion:no-preference){li{transition:background-color .3s}}
+</style>

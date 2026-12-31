@@ -1,0 +1,112 @@
+---
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import Download from '@lucide/astro/icons/download';
+import LinkedIn from './LinkedIn.astro';
+import { home, paths, profile } from '../profile';
+---
+<section class="hero" aria-labelledby="name">
+  <div class="wrap top">
+    <div class="words">
+      <h1 id="name">{profile.headline}</h1>
+      <p class="lead">{profile.lead}</p>
+      <div class="actions">
+        <a class="link" href={profile.resume} download>Download résumé <Download size={18} aria-hidden="true"/></a>
+        <a class="link" href={profile.linkedin} target="_blank" rel="noopener noreferrer"><LinkedIn/>LinkedIn<span class="sr-only"> (opens in a new tab)</span></a>
+      </div>
+    </div>
+    <div class="mail">
+      <div class="stamp-shadow">
+        <figure class="stamp perforated">
+          <div class="picture">
+            <img src={profile.portrait.large} srcset={`${profile.portrait.small} 840w, ${profile.portrait.large} 1536w`} sizes="(max-width: 860px) 150vw, 62vw"
+              width="1536" height="1024" alt={`${profile.name}, ${profile.role}`} fetchpriority="high"/>
+          </div>
+          <figcaption aria-hidden="true"><span>{profile.name}</span><span>{profile.city}, {profile.country}</span></figcaption>
+        </figure>
+      </div>
+      <svg class="postmark" viewBox="0 0 330 170" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" data-zone={home.zone}>
+        <defs><path id="postmark-ring" d="M85 85m-59 0a59 59 0 1 1 118 0a59 59 0 1 1 -118 0"/></defs>
+        <circle cx="85" cy="85" r="77"/><circle cx="85" cy="85" r="47" stroke-width="1.6"/>
+        {[0,1,2,3,4].map(i => <path d={`M${[150,160,163,160,150][i]} ${45+i*20}q21 -13 42 0t42 0t42 0t42 0`}/>)}
+        <g fill="currentColor" stroke="none" font-family="Cabin,sans-serif" font-weight="700">
+          <text font-size="16.5" letter-spacing="2.6"><textPath href="#postmark-ring" startOffset="25%" text-anchor="middle">Indore, India</textPath></text>
+          <text class="mark-date" x="85" y="82" text-anchor="middle" font-size="19"></text>
+          <text class="mark-time" x="85" y="103" text-anchor="middle" font-size="17"></text>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="wrap letters">
+    {paths.map(path => (
+      <article class:list={['envelope', path.key === 'clients' ? 'blue' : 'sage']}>
+        <div class="sheet">
+          <h2>{path.title}</h2>
+          <p>{path.copy}</p>
+        </div>
+        <div class="pocket">
+          <a class="button" href={path.href}>{path.action} <ArrowDown size={18} aria-hidden="true"/></a>
+          <a class="link" href={path.second.href}>{path.second.label}</a>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
+<script>
+  // The postmark shows the date and time in Indore.
+  const mark = document.querySelector<SVGElement>('.postmark')!;
+  const zone = mark.dataset.zone;
+  function stamp() {
+    const now = new Date();
+    mark.querySelector('.mark-date')!.textContent = now.toLocaleDateString('en-GB', { timeZone: zone, day: 'numeric', month: 'short' });
+    mark.querySelector('.mark-time')!.textContent = now.toLocaleTimeString('en-GB', { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: true });
+  }
+  stamp();
+  setInterval(stamp, 20_000);
+</script>
+<style>
+  .hero{padding-top:clamp(26px,3.4vw,70px)}
+  .top{display:grid;grid-template-columns:minmax(0,7.2fr) minmax(0,4.2fr);gap:clamp(28px,4.5vw,90px);align-items:center}
+  .words{padding-bottom:clamp(0px,2vw,40px)}
+  .lead{max-width:33em;margin-top:clamp(22px,2.4vw,42px)}
+  .actions{display:flex;flex-wrap:wrap;gap:4px 30px;margin-top:16px}
+  .mail{position:relative;justify-self:center;width:min(100%,460px)}
+  .stamp-shadow{transform:rotate(2.6deg);filter:drop-shadow(0 1px 1px #3b2f1a30) drop-shadow(0 22px 26px #3b2f1a38)}
+  .stamp{padding:clamp(18px,1.7vw,28px);--hole:clamp(12px,1.15vw,17px)}
+  .picture{position:relative;overflow:hidden;aspect-ratio:4/4.75;background:#b9d1e4}
+  /* The subject stands right of the centre of a wide photograph. */
+  .picture img{position:absolute;max-width:none;height:112%;width:auto;top:-3%;left:50%;transform:translateX(-59.5%)}
+  .stamp figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding-top:12px;font:450 clamp(1rem,1.25vw,1.32rem)/1.25 var(--serif)}
+  .postmark{position:absolute;left:-24%;top:1%;width:74%;color:#35424f;opacity:.86;transform:rotate(-13deg);mix-blend-mode:multiply}
+
+  .letters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,2.6vw,48px);margin-top:clamp(34px,4vw,72px)}
+  .envelope{display:flex;flex-direction:column;padding:14px clamp(12px,1.4vw,22px) 0;border-radius:5px;background:color-mix(in srgb,var(--mid) 62%,var(--ivory));box-shadow:var(--lift)}
+  .sheet{flex:1;padding:clamp(20px,2.1vw,38px) clamp(20px,2.3vw,42px) calc(clamp(20px,2vw,34px) + 34px);background:var(--card);box-shadow:0 1px 5px #3b2f1a26}
+  .sheet h2{font-size:clamp(2.2rem,3.5vw,3.7rem);color:var(--accent)}
+  .sheet p{max-width:26em;margin-top:.5em;font-size:1.08rem}
+  .pocket{
+    position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;
+    margin:-34px calc(-1*clamp(12px,1.4vw,22px)) 0;padding:62px clamp(20px,3.4vw,62px) 26px;border-radius:0 0 5px 5px;
+    background:linear-gradient(#fff6,transparent 70px),var(--tint);clip-path:polygon(0 0,50% 40px,100% 0,100% 100%,0 100%)
+  }
+  @media(max-width:860px){
+    .top{grid-template-columns:100%}
+    .mail{width:min(76%,350px);margin:6px 0 0 6%}
+    .postmark{left:-17%}
+  }
+  @media(max-width:700px){.letters{grid-template-columns:100%}.pocket{gap:4px 24px}}
+  @media(prefers-reduced-motion:no-preference){
+    .words>*{animation:settle .8s var(--ease) backwards}
+    .words>:nth-child(2){animation-delay:.08s}
+    .words>:nth-child(3){animation-delay:.14s}
+    .stamp-shadow{animation:place .9s var(--ease) .1s backwards}
+    .postmark{animation:press .42s cubic-bezier(.3,0,.2,1) .95s backwards}
+    .envelope{animation:settle .8s var(--ease) .22s backwards}
+    .envelope+.envelope{animation-delay:.3s}
+    @keyframes settle{from{opacity:0;transform:translateY(22px)}}
+    @keyframes place{from{opacity:0;transform:rotate(9deg) translateY(34px)}}
+    @keyframes press{from{opacity:0;transform:rotate(-19deg) scale(1.38)}60%{opacity:.95}}
+    .sheet{transition:transform .5s var(--ease)}
+    @media(hover:hover){.envelope:hover .sheet{transform:translateY(-12px)}}
+    .envelope:focus-within .sheet{transform:translateY(-12px)}
+  }
+</style>

@@ -1,0 +1,15 @@
+---
+// Other ways to get in touch, beside each form.
+import CalendarDays from '@lucide/astro/icons/calendar-days';
+import Mail from '@lucide/astro/icons/mail';
+import MessageCircle from '@lucide/astro/icons/message-circle';
+import { links, profile } from '../profile';
+interface Props { email: string; chat: string; label: string }
+const { email, chat, label } = Astro.props;
+---
+<ul>
+  <li><a class="link" href={email}><Mail size={19} aria-hidden="true"/>{label} by email</a></li>
+  {chat && <li><a class="link" href={chat} target="_blank" rel="noopener noreferrer"><MessageCircle size={19} aria-hidden="true"/>{label} on WhatsApp<span class="sr-only"> (opens in a new tab)</span></a></li>}
+  <li><a class="link" href={links.meeting} target={profile.bookingUrl ? '_blank' : undefined} rel="noopener noreferrer"><CalendarDays size={19} aria-hidden="true"/>{links.meetingLabel}</a></li>
+</ul>
+<style>ul{margin-top:18px}</style>

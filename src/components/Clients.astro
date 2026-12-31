@@ -1,0 +1,324 @@
+---
+// Chapter one: everything a prospective client needs, in reading order.
+import ArrowDown from '@lucide/astro/icons/arrow-down';
+import Avatar from './Avatar.astro';
+import EnquiryForm from './EnquiryForm.astro';
+import Markets from './Markets.astro';
+import MeetingLinks from './MeetingLinks.astro';
+import { clients, feedback, growth, highlights, links, models, pillars, process, promise, queueExample, services, stakeholders, vendorChecks } from '../profile';
+---
+<section id="clients" class="blue chapter" aria-labelledby="clients-title">
+  <span id="enterprise" class="anchor"></span><span id="expertise" class="anchor"></span><!-- Earlier addresses of this section. -->
+  <div class="opener">
+    <div class="wrap">
+      <h2 id="clients-title" class="chapter-title">Client services</h2>
+      <div class="opener-grid">
+        <h3 class="claim">{services.title}</h3>
+        <div>
+          <p class="lead">{services.lead}</p>
+          <div class="opener-links">
+            <a class="button" href="#client-enquiry">Business enquiry <ArrowDown size={18} aria-hidden="true"/></a>
+            <a class="link" href="#deep-dive">Open the deep dive <ArrowDown size={18} aria-hidden="true"/></a>
+          </div>
+        </div>
+      </div>
+      <div class="known" aria-labelledby="known-title" role="group">
+        <div>
+          <h4 id="known-title">Selected client experience</h4>
+          <p class="text">I’ve worked with these clients across my professional roles.</p>
+        </div>
+        <ul>
+          {clients.map(client => (
+            <li><a href={client.url} target="_blank" rel="noopener noreferrer"><img src={'/clients/' + client.asset} alt={client.name} style={`--w:${client.width}`} loading="lazy" decoding="async"/><span class="sr-only"> (opens in a new tab)</span></a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap band services">
+    {[services.build, services.staff].map(group => (
+      <div class="service-group">
+        <h3>{group.name}</h3>
+        <p class="text note">{group.note}</p>
+        <dl>
+          {group.items.map(item => <div class="service"><dt>{item.name}</dt><dd>{item.copy}</dd></div>)}
+        </dl>
+      </div>
+    ))}
+  </div>
+
+  <div class="route">
+    <div class="wrap band">
+      <h3 class="section-title">How an engagement runs</h3>
+      <ol class="stops">
+        {process.map(({ step, copy }) => <li><h4>{step}</h4><p>{copy}</p></li>)}
+      </ol>
+      <p class="text aside">For a product build, the third step is scoping and planning with the delivery team.</p>
+    </div>
+  </div>
+
+  <div class="wrap band pillars">
+    <h3 class="section-title">What I take care of</h3>
+
+    <article class="lead-team">
+      <h3>{pillars.leadership.name}</h3>
+      <p class="text">{pillars.leadership.copy}</p>
+      <figure>
+        <ol class="queue">
+          {queueExample.map(({ request, why, next }) => <li><div><b>{request}</b><span>{why}</span></div><em>{next}</em></li>)}
+        </ol>
+        <figcaption>An example of how I order requests: the closest deadline first. These are not live requests.</figcaption>
+      </figure>
+    </article>
+
+    <article class="relations">
+      <h3>{pillars.relationships.name}</h3>
+      <p class="text">{pillars.relationships.copy}</p>
+      <ul class="voices">
+        {stakeholders.map(({ team, asks, settles }, i) => (
+          <li><Avatar index={i}/><div><span class="team">{team}</span><p class="asks">{asks}</p><p class="settles">{settles}</p></div></li>
+        ))}
+      </ul>
+    </article>
+
+    <article class="model-row">
+      <div class="model-intro">
+        <h3>{pillars.models.name}</h3>
+        <p class="text">{pillars.models.copy}</p>
+      </div>
+      <ul class="models">
+        {models.map(({ key, short, name, how, fit }) => (
+          <li class={key}>
+            <div class="floor" aria-hidden="true">
+              <span class="side">Supplier</span><span class="side">You</span>
+              <i class="wall"></i><i class="tie"></i>
+              <div class="crew">{(key === 'pod' ? [0,1,2] : [0]).map(i => <Avatar index={i}/>)}</div>
+              {key === 'c2h' && <div class="ghost"></div>}
+            </div>
+            <h4>{name}{short !== 'Pod' && <span> ({short})</span>}</h4>
+            <p>{how}</p>
+            <p class="fit"><b>Suits</b> {fit.charAt(0).toLowerCase() + fit.slice(1)}</p>
+          </li>
+        ))}
+      </ul>
+    </article>
+
+    <article class="vendor">
+      <h3>{pillars.vendors.name}</h3>
+      <p class="text">{pillars.vendors.copy}</p>
+      <ul class="checks">
+        {vendorChecks.map((check, i) => <li><svg viewBox="0 0 30 30" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="box" d="M5 6.2Q15 4.6 25 5.8Q25.8 15 24.6 25Q15 25.8 5.4 24.8Q4.4 15 5 6.2Z" stroke-width="1.6"/><path class="tick" pathLength="1" d={['M9 16l5 5L26 5','M9 15l5 6L27 6','M8 16l6 5L25 4','M9 15l5 6L26 5'][i]}/></svg>{check}</li>)}
+      </ul>
+    </article>
+
+    <article class="global">
+      <div class="global-intro">
+        <h3>{pillars.global.name}</h3>
+        <p class="text">{pillars.global.copy}</p>
+      </div>
+      <Markets/>
+    </article>
+  </div>
+
+  <div id="deep-dive" class="dive">
+    <div class="wrap band">
+      <blockquote>{promise}</blockquote>
+      <h3 class="section-title">Engagement highlights</h3>
+      <div class="cases">
+        {highlights.map(item => (
+          <article>
+            <h4>{item.title}</h4>
+            <p class="where">{item.where}</p>
+            <dl>
+              <div><dt>The need</dt><dd>{item.need}</dd></div>
+              <div><dt>My part</dt><dd>{item.part}</dd></div>
+              <div class="result"><dt>What it led to</dt><dd>{item.result}</dd></div>
+            </dl>
+          </article>
+        ))}
+      </div>
+      <h3 class="section-title">From one role to a long-term account</h3>
+      <ol class="growth">
+        {growth.map(({ step, copy }, i) => <li style={`--i:${i}`}><h4>{step}</h4><p>{copy}</p></li>)}
+      </ol>
+      {feedback.length > 0 && <Fragment>
+        <h3 class="section-title">What clients say</h3>
+        <div class="quotes">{feedback.map(({ quote, name, title }) => <figure><p>{quote}</p><figcaption><b>{name}</b> {title}</figcaption></figure>)}</div>
+      </Fragment>}
+    </div>
+  </div>
+
+  <div id="client-enquiry" class="enquire">
+    <div class="wrap band enquire-grid">
+      <div class="invite">
+        <h3 class="claim">Tell me what you need</h3>
+        <p class="lead">Your name, email and a few lines are enough to start. If you’re not sure which option fits, choose “Something else” and describe it in your own words.</p>
+        <MeetingLinks email={links.business} chat={links.businessChat} label="Business Enquiry"/>
+      </div>
+      <EnquiryForm kind="client" title="Business enquiry" action="Send business enquiry" email={links.business} optional="More detail, if you have it"/>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Client logos keep their own colours on hover. */
+  .known{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,8fr);gap:20px clamp(28px,4vw,70px);align-items:center;margin-top:clamp(44px,5.5vw,100px);padding-top:clamp(22px,2.2vw,38px);border-top:1px solid #2f4f7040}
+  .known ul{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px clamp(18px,2.6vw,46px)}
+  .known a{display:grid;place-items:center;min-height:60px}
+  .known img{width:calc(var(--w)*clamp(.72px,.057vw,1.12px));height:auto;mix-blend-mode:multiply}
+
+  .services{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(44px,7vw,140px)}
+  .service-group h3{font-size:clamp(2.1rem,3.4vw,3.7rem);color:var(--accent)}
+  .note{max-width:30em;margin-top:12px;min-height:3.2em}
+  .service-group dl{margin-top:clamp(18px,2vw,34px)}
+  .service{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:4px 24px;padding:18px 0;border-top:1px solid var(--stone)}
+  .service:last-child{border-bottom:1px solid var(--stone)}
+  .service::before{content:"";position:absolute;inset:-1px 0 auto;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:0 50%}
+  dt{font-weight:650;line-height:1.4}
+  .service dd{color:var(--soft)}
+
+  .route{background:var(--parchment)}
+  .stops{--dot:19px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(16px,2.2vw,42px);position:relative;margin-top:clamp(30px,3.6vw,60px)}
+  .stops::before{ /* An airmail route: dashes between the stops */
+    content:"";position:absolute;left:0;right:0;top:calc(var(--dot)/2 - 1px);height:2px;
+    background:repeating-linear-gradient(90deg,var(--accent) 0 9px,transparent 9px 17px);transform-origin:0 50%
+  }
+  .stops li{position:relative;padding-top:calc(var(--dot) + 20px)}
+  .stops li::before{content:"";position:absolute;left:0;top:0;width:var(--dot);height:var(--dot);border:3px solid var(--accent);border-radius:50%;background:var(--parchment);box-shadow:0 0 0 7px var(--parchment)}
+  .stops h4{font:450 clamp(1.6rem,1.9vw,2.1rem)/1.1 var(--serif);letter-spacing:-.02em}
+  .stops p{margin-top:8px}
+  .aside{margin-top:26px;max-width:46em}
+
+  .pillars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap)}
+  .pillars>.section-title{grid-column:1/-1;margin-bottom:clamp(6px,1vw,18px)}
+  .pillars article{min-width:0}
+  .pillars article>.text,.global-intro .text,.model-intro .text{margin-top:12px;max-width:38em}
+  .lead-team{grid-column:span 5;padding:clamp(24px,2.7vw,46px);background:var(--accent);color:#fff}
+  .lead-team .text{color:#e4ebf1}
+  .queue{display:grid;gap:9px;margin-top:26px}
+  .queue li{padding:13px 18px 14px;color:var(--ink);background:var(--card)}
+  .queue li:nth-child(1){margin-right:0}.queue li:nth-child(2){margin-right:14px}.queue li:nth-child(3){margin-right:28px}
+  .queue b,.queue span{display:block}
+  .queue span{font-size:.96rem;color:var(--soft)}
+  .queue em{display:block;margin-top:5px;font:italic 500 1.24rem/1.2 var(--serif);color:var(--clay)}
+  .lead-team figcaption{margin-top:14px;font-size:.95rem;line-height:1.45;color:#e4ebf1}
+
+  .relations{grid-column:span 7;display:flex;flex-direction:column;padding:clamp(24px,2.7vw,46px);background:var(--tint)}
+  .voices{flex:1;align-content:space-evenly;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,2vw,36px) clamp(18px,2.2vw,40px);margin-top:28px}
+  .voices li{display:flex;gap:14px;align-items:flex-start}
+  .voices :global(svg){width:clamp(50px,4.4vw,72px);height:auto;border:3px solid var(--card);border-radius:50%}
+  .team{font-weight:650}
+  .asks{margin-top:4px;font:450 clamp(1.42rem,1.85vw,2.05rem)/1.12 var(--serif);letter-spacing:-.012em;color:var(--accent)}
+  .settles{margin-top:8px;font-size:.97rem;line-height:1.4;color:var(--soft)}
+
+  .model-row{grid-column:1/-1;padding:clamp(28px,3.2vw,60px) 0;border-block:1px solid var(--stone)}
+  .model-intro{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:6px var(--gap)}
+  .model-intro .text{margin-top:4px}
+  .models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,2.6vw,48px);margin-top:28px}
+  .models h4{margin-top:20px}
+  .models h4 span{font-weight:450;color:var(--soft)}
+  .models li>p{margin-top:5px;color:var(--soft)}
+  .models .fit{color:var(--ink)}
+  .floor{--face:clamp(46px,4.4vw,70px);position:relative;display:grid;grid-template-columns:1fr 1fr;height:clamp(140px,12vw,196px);background:linear-gradient(90deg,var(--parchment) 50%,var(--tint) 50%);overflow:hidden}
+  .side{padding:11px 15px;font-size:.96rem;font-weight:600}
+  .wall{position:absolute;inset:0 auto 0 50%;border-left:2px dashed var(--accent)}
+  .crew{position:absolute;bottom:17%;left:calc(50% + 7%);display:flex}
+  .crew :global(svg),.ghost{width:var(--face);height:var(--face);border-radius:50%}
+  .crew :global(svg){border:3px solid var(--card);box-shadow:0 0 0 2px var(--accent)}
+  .crew :global(svg+svg){margin-left:calc(var(--face)*-.22)}
+  .tie{position:absolute;bottom:calc(17% + var(--face)/2 - 1px);left:11%;width:46%;border-top:2px solid var(--accent)}
+  .tie::before{content:"";position:absolute;left:-7px;top:-8px;width:14px;height:14px;border-radius:50%;background:var(--accent)}
+  .c2h .crew{left:calc(50% + 24%)}
+  .c2h .ghost{position:absolute;bottom:17%;left:calc(50% - 9% - var(--face));border:2px dashed var(--accent)}
+  .c2h .tie{left:calc(50% - 7%);width:28%;border-top-style:dashed}
+  .c2h .tie::before{left:auto;right:-3px;top:-7px;width:12px;height:12px;border-radius:0;background:none;border:solid var(--accent);border-width:2px 2px 0 0;transform:rotate(45deg)}
+  .pod .wall{border-left-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+  .pod .tie{width:41%}
+  .pod .crew{left:calc(50% + 4%)}
+  .pod .crew :global(svg+svg){margin-left:calc(var(--face)*-.36)}
+
+  .vendor{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 var(--gap);padding-block:clamp(16px,2vw,36px) clamp(24px,3vw,56px)}
+  .vendor h3,.vendor .text{grid-column:1}
+  .checks{grid-column:2;grid-row:1/4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px clamp(18px,2vw,36px);align-content:start}
+  .checks li{display:flex;align-items:flex-start;gap:14px;font:450 clamp(1.3rem,1.55vw,1.66rem)/1.2 var(--serif);letter-spacing:-.012em;padding-bottom:12px}
+  .checks svg{color:var(--clay)}
+  .checks .box{color:var(--ink)}
+  .checks .box{stroke:var(--soft)}
+
+  .global{grid-column:1/-1}
+  .global-intro{max-width:46em}
+
+  .dive{background:var(--tint)}
+  blockquote{max-width:19em;margin-bottom:clamp(44px,6vw,110px);font:italic 450 clamp(2.1rem,4.4vw,4.7rem)/1.04 var(--serif);letter-spacing:-.028em;color:var(--accent);text-wrap:balance}
+  .cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);margin:clamp(24px,2.6vw,46px) 0 clamp(56px,6.5vw,120px)}
+  .cases article{display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:0;padding:clamp(22px,2.1vw,38px);background:var(--card)}
+  .cases h4{font:500 clamp(1.55rem,1.9vw,2.1rem)/1.1 var(--serif);letter-spacing:-.02em}
+  .where{margin-top:6px;font-size:.96rem;color:var(--soft)}
+  .cases dl{display:grid;grid-template-rows:auto 1fr auto;gap:15px;margin-top:20px}
+  .cases dt{color:var(--accent)}
+  .result{margin-top:4px;padding-top:15px;border-top:2px solid var(--accent)}
+  .result dd{font-weight:600}
+  .growth{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:9px;margin-top:clamp(24px,2.6vw,46px)}
+  .growth li{min-height:calc(9.4em + var(--i)*3em);padding:20px clamp(16px,1.5vw,26px);background:var(--card)}
+  .growth li:nth-child(2){background:#c3d3df}
+  .growth li:nth-child(3){background:#a9bfd0}
+  .growth li:nth-child(4){background:#93adc3}
+  .growth h4{font:450 clamp(1.6rem,1.9vw,2.1rem)/1.1 var(--serif);letter-spacing:-.02em}
+  .growth p{margin-top:8px}
+  .quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:var(--gap);margin-top:28px}
+  .quotes figure{padding:28px;background:var(--card)}
+  .quotes p{font:italic 450 1.6rem/1.25 var(--serif)}
+  .quotes figcaption{margin-top:16px;color:var(--soft)}
+
+  @media(hover:hover){.relations .voices li:hover .asks{color:var(--clay)}}
+  @media(max-width:1020px){
+    .lead-team,.relations{grid-column:1/-1}
+    .services{gap:44px 40px}
+    .service{grid-template-columns:100%}
+    .vendor{display:block}
+    .checks{margin-top:24px}
+  }
+  @media(max-width:860px){
+    .known,.services,.model-intro{grid-template-columns:100%}
+    .known ul{justify-content:flex-start}
+    .note{min-height:0}
+    .stops{grid-template-columns:100%;gap:26px}
+    .stops::before{left:calc(var(--dot)/2 - 1px);right:auto;top:0;bottom:3em;width:2px;height:auto;background:repeating-linear-gradient(var(--accent) 0 9px,transparent 9px 17px);transform-origin:50% 0}
+    .stops li{padding:0 0 0 calc(var(--dot) + 22px)}
+    .models{grid-template-columns:100%;gap:40px}
+    .floor{height:150px}
+    .cases{grid-template-columns:100%}
+    .cases article{display:block}
+    .growth{grid-template-columns:1fr 1fr;align-items:stretch}
+    .growth li{min-height:0}
+  }
+  @media(max-width:560px){
+    .voices,.checks{grid-template-columns:100%}
+    .checks{gap:6px}
+    .growth{grid-template-columns:100%}
+    .growth li{margin-right:calc((3 - var(--i))*16px)}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .service::before{transition:transform .5s var(--ease)}
+    .asks{transition:color .25s}
+    .queue li{transition:transform .4s var(--ease)}
+    .known img{transition:transform .35s var(--ease)}
+    @media(hover:hover){
+      .service:hover::before{transform:none}
+      .queue li:hover{transform:translateX(8px)}
+      .known a:hover img{transform:translateY(-4px)}
+    }
+    @supports(animation-timeline:view()){
+      .stops::before{animation:travel linear both;animation-timeline:view();animation-range:entry 60% cover 52%}
+      @keyframes travel{from{transform:scaleX(0)}}
+      .checks .tick{stroke-dasharray:1;animation:tick linear both;animation-timeline:view();animation-range:entry 90% cover 36%}
+      @keyframes tick{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+      .c2h .crew{animation:join linear both;animation-timeline:view();animation-range:entry 100% cover 54%}
+      @keyframes join{from{left:calc(50% - 9% - var(--face))}}
+      .growth li{animation:grow linear both;animation-timeline:view();animation-range:entry 0% cover 30%;transform-origin:50% 100%}
+      @keyframes grow{from{transform:translateY(calc(26px + var(--i)*16px))}}
+      @media(max-width:860px){@keyframes travel{from{transform:scaleY(0)}}}
+    }
+  }
+</style>
