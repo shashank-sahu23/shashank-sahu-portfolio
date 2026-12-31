@@ -48,67 +48,105 @@ export const clients = [
   { name: 'Collabera', url: 'https://www.collabera.com/', asset: 'collabera.png', width: 164 },
 ];
 
-// Each preview key selects a decorative UI illustration in FeaturePreview.astro.
-export const capabilities = [
-  {
-    name: 'Team Leadership',
-    tagline: 'Setting priorities across accounts.',
-    copy: 'I help the team decide which opportunities to pursue, who will respond and when to follow up.',
-    preview: 'leadership',
-  },
-  {
-    name: 'Client Relationships',
-    tagline: 'Keeping clients informed.',
-    copy: 'When priorities shift, I check the impact with delivery leads and explain the options to the client.',
-    preview: 'relationships',
-  },
-  {
-    name: 'Staff Augmentation',
-    tagline: 'Choosing the right team structure.',
-    copy: 'I help clients decide whether to add an engineer to their team or bring in a dedicated development team.',
-    preview: 'staffing',
-  },
-  {
-    name: 'Business Development & Proposals',
-    tagline: 'Qualifying new opportunities.',
-    copy: 'I research potential clients and ask about their goals, budget and timing before preparing a proposal with technical leads.',
-    preview: 'proposal',
-  },
-  {
-    name: 'Vendor Management',
-    tagline: 'Coordinating multiple suppliers.',
-    copy: 'I use the vendor management system to track submissions, interview feedback and outstanding decisions.',
-    preview: 'network',
-  },
-] as const;
-
-export const enterprise = {
-  lead: 'I work with founders and CTOs to define the scope of AI and software engineering projects. For enterprise clients, I coordinate the commercial and staffing decisions that span several departments.',
-  markets: ['USA', 'UK', 'Europe', 'Canada', 'Australia', 'Middle East', 'South Africa', 'APAC'],
-  focus: 'Before work begins, clients should know who’s responsible, what the engagement costs and how we’ll review progress.',
-  cards: [
+// Global Enterprise & IT Acquisition: the globe, the four pillars and the deep dive.
+// Each market shows the local time of one city. Flags are in public/flags/.
+export const acquisition = {
+  lead: 'I win, staff and govern enterprise technology accounts. From the first call with a founder or CTO to the quarterly business review, I line up commercial terms, engineering talent and delivery so that one well-filled role can grow into a long-term account.',
+  home: { place: 'Indore', zone: 'Asia/Kolkata', lat: 22.72, lng: 75.86 },
+  markets: [
+    { name: 'USA', flag: 'us', place: 'New York', zone: 'America/New_York', lat: 40.71, lng: -74.01 },
+    { name: 'UK', flag: 'gb', place: 'London', zone: 'Europe/London', lat: 51.51, lng: -0.13 },
+    { name: 'Europe', flag: 'eu', place: 'Frankfurt', zone: 'Europe/Berlin', lat: 50.11, lng: 8.68 },
+    { name: 'Canada', flag: 'ca', place: 'Toronto', zone: 'America/Toronto', lat: 43.65, lng: -79.38 },
+    { name: 'Australia', flag: 'au', place: 'Sydney', zone: 'Australia/Sydney', lat: -33.87, lng: 151.21 },
+    { name: 'Middle East', flag: 'ae', place: 'Dubai', zone: 'Asia/Dubai', lat: 25.2, lng: 55.27 },
+    { name: 'South Africa', flag: 'za', place: 'Johannesburg', zone: 'Africa/Johannesburg', lat: -26.2, lng: 28.05 },
+    { name: 'APAC', flag: 'sg', place: 'Singapore', zone: 'Asia/Singapore', lat: 1.35, lng: 103.82 },
+  ],
+  pillars: [
     {
-      icon: 'people',
-      title: 'Buying decisions',
-      copy: 'I bring engineering, talent acquisition, procurement and IT security into early discussions about budget, timing and approvals.',
+      kind: 'leadership',
+      name: 'Team Leadership & Alignment',
+      tagline: 'One queue, one owner for every response.',
+      copy: 'I lead the business development team: we qualify each opportunity, decide what to pursue, name who responds and commit to a follow-up date.',
     },
     {
-      icon: 'layers',
-      title: 'Engagement models',
-      copy: 'I help clients compare contract, corp-to-corp (C2C) and contract-to-hire (C2H) options against project milestones.',
+      kind: 'relationships',
+      name: 'Strategic Client Relationships',
+      tagline: 'Every decision-maker involved before the proposal.',
+      copy: 'I bring engineering, talent acquisition, procurement and IT security together early to settle budget, timing and approvals. When priorities shift, I check the impact with delivery leads and set out the options.',
     },
     {
-      icon: 'governance',
-      title: 'Commercial terms & compliance',
-      copy: 'I check rate cards and invoices against master service agreements and track submissions against agreed service levels.',
+      kind: 'staffing',
+      name: 'C2C, C2H & Dedicated Pods Staffing',
+      tagline: 'The engagement model matched to the milestone.',
+      copy: 'I match corp-to-corp, contract-to-hire and dedicated teams to the work ahead, brief vendors on the must-have skills and track every submission through the vendor management system.',
     },
     {
-      icon: 'network',
-      title: 'Cross-border accounts',
-      copy: 'I coordinate handoffs across time zones and use quarterly business reviews to identify staffing needs in other business units.',
+      kind: 'governance',
+      name: 'Cross-Border Enterprise Account Governance',
+      tagline: 'Agreed terms, measured service levels.',
+      copy: 'I hold invoices to the master service agreement, coordinate handoffs across time zones and use quarterly business reviews to expand into other business units.',
     },
   ],
+  // Content for the working controls inside the cards.
+  queue: [
+    { role: 'Java engineer', model: 'C2C', state: 'Owner named' },
+    { role: 'ML engineer', model: 'C2H', state: 'Qualifying' },
+    { role: 'QA automation', model: 'Pod', state: 'Follow-up set' },
+  ],
+  stakeholders: [
+    { team: 'Engineering', asks: 'What will this hire build first?', agree: 'First assignment and must-have skills' },
+    { team: 'Talent acquisition', asks: 'Who gives interview feedback, and by when?', agree: 'Feedback owner and interview slots' },
+    { team: 'Procurement', asks: 'Which rate card and agreement apply?', agree: 'MSA, SOW and rate card' },
+    { team: 'IT security', asks: 'What access is needed on day one?', agree: 'Systems, devices and approvals' },
+  ],
+  models: [
+    { key: 'c2c', short: 'C2C', name: 'Corp-to-corp', how: 'You contract with the supplier, who stays the engineer’s employer.', fit: 'A fixed milestone or a skills gap' },
+    { key: 'c2h', short: 'C2H', name: 'Contract-to-hire', how: 'The engineer starts on contract and can move to your payroll.', fit: 'A long-term seat you want to test first' },
+    { key: 'pod', short: 'Dedicated pod', name: 'Dedicated pod', how: 'A standing team works only on your backlog.', fit: 'A release that needs several skills at once' },
+  ],
+  reviews: [
+    { when: 'Submission', against: 'Every submission is tracked against agreed service levels.', items: ['Time to submit', 'Fill ratio', 'Retention'] },
+    { when: 'Invoice', against: 'Every invoice is checked against the signed terms.', items: ['Rate card', 'Statement of work', 'Master service agreement'] },
+    { when: 'Quarter', against: 'Every quarter, a business review looks ahead.', items: ['Service levels', 'Open roles', 'Other business units'] },
+  ],
+  focus: 'Before work begins, clients should know who’s responsible, what the engagement costs and how we’ll review progress.',
+  highlights: [
+    {
+      title: 'Staffing contract engineering roles',
+      where: 'Ancilar Technologies, 2026',
+      need: '80+ open C2C and C2H roles to cover across client accounts.',
+      part: 'I turn each role into a vendor brief covering the first assignment, essential skills and start date, then track submissions and interview feedback.',
+      result: 'Clients compare options that fit the project.',
+    },
+    {
+      title: 'Opening accounts in the US',
+      where: 'BestPeers Infosystem, 2024–2026',
+      need: 'New IT services and staffing business in the US and India.',
+      part: 'I researched each account, ran LinkedIn and email campaigns to technology decision-makers and managed opportunities through the full sales cycle.',
+      result: 'Proposals scoped with technical and delivery teams.',
+    },
+    {
+      title: 'Closing enterprise terms',
+      where: 'Ancilar Technologies, 2026',
+      need: 'Commercial and legal terms agreed before anyone starts work.',
+      part: 'I lead the commercial discussions and coordinate proposals, SOWs, MSAs and NDAs with pre-sales and delivery.',
+      result: 'Agreements taken through to closure and onboarding.',
+    },
+  ],
+  growth: [
+    { step: 'Qualify', copy: 'Confirm the goal, the budget, the timing and who signs off.' },
+    { step: 'Land', copy: 'Agree the model and the rate card, then fill the first role.' },
+    { step: 'Govern', copy: 'Track service levels and check invoices against the agreement.' },
+    { step: 'Expand', copy: 'Use the quarterly review to find needs in other business units.' },
+  ],
 } as const;
+
+// Client feedback for the deep dive. Add only real quotes, with the client's permission to publish them, for example:
+// { quote: 'What they wrote', name: 'Full name', title: 'Role, Company' }
+// The block appears once there is at least one entry.
+export const feedback: { quote: string; name: string; title: string }[] = [];
 
 // Practical capabilities, kept separate from the products below. An item can be plain text or { label, icon }.
 // Icons available: 'database', 'sheet' and 'workflow'. Add only skills Shashank has confirmed.

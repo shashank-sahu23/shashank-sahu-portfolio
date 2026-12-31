@@ -1,0 +1,222 @@
+---
+import { acquisition } from '../profile';
+const { home, markets } = acquisition;
+const flag = (code: string) => '/flags/' + code + '.svg';
+const first = markets[0];
+---
+<div class="world" data-place={home.place} data-zone={home.zone} data-lat={home.lat} data-lng={home.lng}>
+  <canvas aria-hidden="true"></canvas>
+  <span class="pin-label home" aria-hidden="true"><b>{home.place}</b></span>
+  <span class="pin-label market" aria-hidden="true"><b>{first.place}</b></span>
+</div>
+<div class="readout">
+  <p class="market-name"><img src={flag(first.flag)} alt="" width="30" height="30"/><strong>{first.name}</strong><span class="state" hidden></span></p>
+  <p class="clock"><span class="time"></span> <span class="where">{first.place}</span></p>
+  <p class="shift" hidden></p>
+</div>
+<div class="markets">
+  <ul aria-label="Global markets">
+    {markets.map((market, i) => (
+      <li>
+        <button type="button" data-name={market.name} aria-pressed={i === 0 ? 'true' : 'false'} data-zone={market.zone} data-place={market.place} data-lat={market.lat} data-lng={market.lng}>
+          <img src={flag(market.flag)} alt="" width="34" height="34"/>
+          <span class="name">{market.name}</span>
+          <span class="local"><i class="light"></i><span class="time">{market.place}</span><span class="sr-only state"></span></span>
+        </button>
+      </li>
+    ))}
+  </ul>
+  <p class="key">Local time in each market. <span><i class="light open"></i>Working hours</span> <span><i class="light"></i>Outside 9 am–6 pm, Monday to Friday</span></p>
+</div>
+
+<script>
+  import { createGlobe } from '../globe';
+
+  const section = document.getElementById('enterprise')!;
+  const world = section.querySelector<HTMLElement>('.world')!;
+  const readout = section.querySelector<HTMLElement>('.readout')!;
+  const buttons = [...section.querySelectorAll<HTMLButtonElement>('.markets button')];
+  const read = ({ dataset }: HTMLElement) => ({
+    name: dataset.name!, place: dataset.place!, zone: dataset.zone!, lat: Number(dataset.lat), lng: Number(dataset.lng),
+  });
+  const home = read(world), markets = buttons.map(read);
+  const find = (selector: string) => readout.querySelector<HTMLElement>(selector)!;
+  const DAY = 1440, START = 540, END = 1080;
+  let selected = 0;
+
+  // Minutes between a zone and UTC, taking daylight saving into account.
+  function offset(zone: string, now: Date) {
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric',
+    }).formatToParts(now).map(p => [p.type, Number(p.value)]));
+    return Math.round((Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute) - now.getTime()) / 6e4);
+  }
+  function clock(minutes: number) {
+    const m = (minutes % DAY + DAY) % DAY, hour = Math.floor(m / 60);
+    return (hour % 12 || 12) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : '') + (hour < 12 ? '\u00a0am' : '\u00a0pm');
+  }
+  function local(zone: string, now: Date) {
+    const shift = offset(zone, now), there = new Date(now.getTime() + shift * 6e4);
+    const minutes = there.getUTCHours() * 60 + there.getUTCMinutes(), day = there.getUTCDay();
+    const time = (Math.floor(minutes / 60) % 12 || 12) + ':' + String(minutes % 60).padStart(2, '0') + (minutes < 720 ? ' am' : ' pm');
+    return { shift, time, day, open: day > 0 && day < 6 && minutes >= START && minutes < END };
+  }
+  const put = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  const globe = createGlobe({
+    canvas: world.querySelector('canvas')!, home, markets,
+    homeTag: world.querySelector('.home')!, marketTag: world.querySelector('.market')!,
+    onPick: index => choose(index, true),
+  });
+
+  function refresh() {
+    const now = new Date(), base = offset(home.zone, now);
+    const states = markets.map(({ zone }) => local(zone, now));
+    buttons.forEach((button, i) => {
+      put(button.querySelector('.time')!, states[i].time);
+      put(button.querySelector('.state')!, states[i].open ? ', working hours' : ', outside working hours');
+      button.classList.toggle('open', states[i].open);
+    });
+    const market = markets[selected], here = states[selected], gap = base - here.shift;
+    put(find('strong'), market.name);
+    put(find('.time'), here.time);
+    put(find('.where'), days[here.day] + ', ' + market.place);
+    put(find('.state'), here.open ? 'Working hours' : 'After hours');
+    find('.state').classList.toggle('open', here.open);
+    put(find('.shift'), `A 9\u00a0am–6\u00a0pm day in ${market.place} runs ${clock(START + gap)}–${clock(END + gap)} in ${home.place}.`);
+    find('.state').hidden = find('.shift').hidden = false;
+    globe?.setOpen(states.map(s => s.open));
+  }
+
+  let tour = 0;
+  function choose(index: number, byHand: boolean) {
+    selected = index;
+    if (byHand) stopTour();
+    // Announce changes the visitor asks for, not the ones the tour makes.
+    readout.setAttribute('aria-live', byHand ? 'polite' : 'off');
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    readout.querySelector('img')!.src = buttons[index].querySelector('img')!.src;
+    put(world.querySelector('.market b')!, markets[index].place);
+    refresh();
+    globe?.select(index);
+  }
+  buttons.forEach((button, i) => button.addEventListener('click', () => choose(i, true)));
+
+  // Until someone takes over, visit each market in turn while the globe is on screen.
+  let moving = false, visible = false, handled = false;
+  function schedule() {
+    clearInterval(tour);
+    tour = 0;
+    if (moving && visible && !handled) tour = window.setInterval(() => choose((selected + 1) % markets.length, false), 6500);
+  }
+  function stopTour() { handled = true; schedule(); }
+  world.addEventListener('pointerdown', stopTour);
+  section.querySelector('.markets')!.addEventListener('focusin', stopTour);
+  section.addEventListener('motion', event => {
+    moving = (event as CustomEvent<boolean>).detail;
+    globe?.setPlaying(moving);
+    schedule();
+  });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    globe?.setVisible(visible);
+    schedule();
+  }).observe(world);
+  if (!globe) world.hidden = true;
+  refresh();
+  setInterval(refresh, 10000);
+</script>
+
+<style>
+  /* These sit in the .opening grid of Acquisition.astro. */
+  .world{position:relative;grid-column:2;grid-row:1;width:100%;max-width:680px;aspect-ratio:1;margin:-26px auto 0}
+  .world::before{ /* Soft ground shadow */
+    content:"";position:absolute;inset:auto 16% 1%;height:9%;border-radius:50%;
+    background:radial-gradient(closest-side,#19254f4d,transparent)
+  }
+  canvas{position:relative;display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .pin-label{position:absolute;left:0;top:0;pointer-events:none;transition:opacity .3s}
+  .pin-label b{
+    position:absolute;left:0;bottom:15px;translate:-50%;white-space:nowrap;padding:6px 11px;border-radius:10px;
+    font:650 13px/1.2 var(--ui);letter-spacing:-.02em;color:#1c1c20;background:#fffffff2;box-shadow:0 6px 18px -6px #131c4066
+  }
+  .home b{bottom:auto;top:15px;color:#fff;background:#c23c08}
+
+  .readout{
+    grid-column:2;grid-row:1;align-self:end;justify-self:start;position:relative;z-index:1;
+    width:min(300px,100%);margin:0 0 clamp(20px,3vw,44px) -28px;padding:20px 22px;border-radius:24px;
+    background:linear-gradient(145deg,#ffffffe0,#ffffffc4);backdrop-filter:blur(18px) saturate(1.5);
+    border:1px solid #fff;box-shadow:0 0 0 1px #1c1c200d,0 28px 50px -28px #1b275673
+  }
+  .readout p{margin:0}
+  .market-name{display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.2;color:#1c1c20}
+  .market-name img{width:30px;height:30px}
+  .market-name strong{font:700 17px/1.2 var(--ui);letter-spacing:-.035em}
+  .readout .state{margin-left:auto;padding:5px 10px;border-radius:20px;font:650 12.5px/1.2 var(--ui);letter-spacing:-.015em;white-space:nowrap;color:#4a4e5a;background:#e9eaf0}
+  .readout .state.open{color:#07593b;background:#cdf3e2}
+  .clock{display:flex;flex-direction:column;margin-block:15px 12px!important;line-height:1.3}
+  .clock .time{font:700 38px/1.05 var(--ui);letter-spacing:-.06em;color:#1c1c20;font-variant-numeric:tabular-nums}
+  .clock .where{margin-top:5px;font-size:15px;color:#4b4f59}
+  .readout .shift{padding-top:12px;border-top:1px solid #1c1c201c;font-size:14.5px;line-height:1.5;color:#3f434d}
+  img{border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px #1c1c201f,0 4px 8px -3px #1b275659}
+
+  .markets{grid-column:1/-1;margin-top:clamp(8px,1vw,18px)}
+  .markets ul{
+    display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:6px;border-radius:26px;
+    background:linear-gradient(120deg,#ffffffd1,#ffffff94);backdrop-filter:blur(16px) saturate(1.3);
+    border:1px solid #fff;box-shadow:0 0 0 1px #1c1c200d,0 24px 44px -34px #1b275680
+  }
+  .markets li{display:grid;min-width:0}
+  .markets button{
+    display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 11px;align-items:center;text-align:left;
+    padding:13px 11px;border-radius:20px;color:#1c1c20
+  }
+  .markets button img{grid-row:span 2;width:34px;height:34px}
+  .name{font:680 15px/1.2 var(--ui);letter-spacing:-.035em;white-space:nowrap}
+  .local{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.25;letter-spacing:-.01em;color:#4b4f59;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .light{flex:none;width:9px;height:9px;border-radius:50%;border:2px solid #7a8090}
+  .open .light,.light.open{border-color:#0b8d5f;background:#12a873}
+  .markets button:hover{background:#fff}
+  .markets button[aria-pressed=true]{color:#fff;background:var(--night)}
+  [aria-pressed=true] .local{color:#dfe4f7}
+  [aria-pressed=true] .light{border-color:#b9c1db}
+  .open[aria-pressed=true] .light{border-color:#5fe0b1;background:#5fe0b1}
+  .key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:14px 8px 0;font-size:14px;line-height:1.5;color:#565a65}
+  .key span{display:inline-flex;align-items:center;gap:7px}
+  button:focus-visible{outline:3px solid #b0390a;outline-offset:3px;border-radius:20px}
+
+  @media(max-width:1350px){
+    .markets ul{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .markets button{padding-inline:16px}
+  }
+  @media(max-width:1060px){
+    .readout{margin:0 0 -14px -12px;width:min(270px,92%);padding:16px 18px}
+    .clock .time{font-size:32px}
+  }
+  @media(max-width:860px){
+    .world{grid-column:1;grid-row:auto;max-width:520px;margin-top:4px}
+    .readout{grid-column:1;grid-row:auto;justify-self:stretch;width:auto;margin:-26px 0 0}
+    .clock{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+    .clock .where{margin:0}
+    .markets{margin-top:14px}
+  }
+  @media(max-width:480px){
+    .readout .shift{min-height:56px} /* Two lines for every market, so the page never shifts. */
+  }
+  @media(max-width:720px){
+    .markets ul{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:24px}
+    .markets button{padding:11px 10px;gap:2px 10px}
+    .key{margin-inline:4px}
+  }
+  @media(max-width:350px){
+    .markets button{gap:2px 8px;padding-inline:7px}
+    .markets button img{width:28px;height:28px}
+    .name{font-size:14px}
+    .local{font-size:13px}
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .markets button{transition:background-color .35s,color .35s}
+  }
+</style>
