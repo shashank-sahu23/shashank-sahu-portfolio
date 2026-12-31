@@ -3,8 +3,7 @@ import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import ArrowLeft from '@lucide/astro/icons/arrow-left';
 import ArrowRight from '@lucide/astro/icons/arrow-right';
 import SummitPreview from './SummitPreview.astro';
-import Plus from '@lucide/astro/icons/plus';
-import { event, stories } from '../profile';
+import { event } from '../profile';
 ---
 <section id="stories" class="stories section-pad">
   <div class="wrap">
@@ -34,16 +33,6 @@ import { event, stories } from '../profile';
           <button type="button" aria-label="Next event photo"><ArrowRight size={20} /></button>
         </div>}
       </div>
-    </div>
-    <div class="story-list">
-      {stories.map(story => <details>
-        <summary>
-          <span class="story-tag">{story.tag}</span>
-          <span class="story-title">{story.title}</span>
-          <span class="expand"><Plus size={22}/></span>
-        </summary>
-        <p>{story.body}</p>
-      </details>)}
     </div>
   </div>
 </section>

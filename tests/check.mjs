@@ -368,13 +368,7 @@ try {
     await page.waitForURL('**/#contact');
     await page.locator('footer a').click();
     await page.waitForURL('**/#home');
-    for(const d of await page.locator('details').all()) {
-      const summary=d.locator('summary');
-      await summary.click();
-      assert(await d.evaluate(el=>el.open));
-      await summary.press('Enter');
-      assert(!await d.evaluate(el=>el.open));
-    }
+    assert.equal(await page.locator('#stories details').count(), 0, 'Only the Summit feature remains in Stories');
     // The award opens from both the button and the photograph.
     await viewPhoto(page, page.getByRole('button', { name: 'View Award', exact: true }), recognition.photos[0], '', 'Escape');
     await viewPhoto(page, page.locator('.award-photo'), recognition.photos[0], '', 'button');

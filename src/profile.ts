@@ -355,19 +355,6 @@ export const summitTakeaways = [
   { title: 'Following through', copy: 'I want the person I met to recognise their priorities in my follow-up. I summarise what I heard and suggest one next step we can agree on.' },
 ];
 
-export const stories = [
-  {
-    title: 'Briefing vendors on an engineering role',
-    tag: 'Ancilar Technologies',
-    body: 'When a client needs an engineer, I turn the first assignment, essential skills and start date into a brief for vendors. I use their responses to show the client which options fit the project.',
-  },
-  {
-    title: 'Starting conversations with US prospects',
-    tag: 'BestPeers Infosystem',
-    body: 'I researched each US account and tailored my outreach to its technology decision-makers. When a prospect shared a need, I recorded the next step and worked with technical colleagues on a proposal.',
-  },
-];
-
 export const credentials = {
   degree: 'B.Tech in Electronics and Communication',
   school: 'Technocrats Institute of Technology, Bhopal',
