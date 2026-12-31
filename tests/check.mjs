@@ -583,7 +583,7 @@ try {
     await touch.getByRole('button', { name: 'Close photo viewer' }).tap();
     await touch.locator('dialog.viewer').waitFor({ state:'hidden' });
   }
-  await touch.goto(origin);
+  await touch.goto(origin+'/career/#recognition');
   await touch.locator('.award-photo').tap();
   await touch.locator('.viewer-image').evaluate(img => img.decode());
   const zoom = touch.locator('[data-zoom]');
