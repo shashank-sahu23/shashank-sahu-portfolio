@@ -2,36 +2,69 @@
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Mail from '@lucide/astro/icons/mail';
 import Phone from '@lucide/astro/icons/phone';
+import Message from '@lucide/astro/icons/message-circle';
 import LinkedIn from './LinkedIn.astro';
+import ContactArt from './ContactArt.astro';
 import { links, profile } from '../profile';
 
+interface Props { showcase?: boolean }
+const { showcase = false } = Astro.props;
 const intents = [
-  { label: 'Business Enquiry', chat: links.businessChat, email: links.business },
-  { label: 'Career Opportunity', chat: links.careerChat, email: links.career },
-];
+  { kind: 'business', label: 'Business Enquiry', chat: links.businessChat, email: links.business },
+  { kind: 'career', label: 'Career Opportunity', chat: links.careerChat, email: links.career },
+] as const;
 const external = { target: '_blank', rel: 'noopener noreferrer' };
+const channels = [
+  { label: 'Email', text: profile.email, href: links.email, Icon: Mail },
+  { label: links.whatsapp ? 'WhatsApp' : 'Phone', text: profile.phone, href: links.whatsapp || links.call, Icon: Phone },
+  { label: 'LinkedIn', text: showcase ? profile.name : 'LinkedIn', href: profile.linkedin, Icon: LinkedIn },
+];
 ---
 <div class="contact-links">
-  {intents.map(({ label, chat, email }) => (
-    <div class="contact-intent">
-      <a class="contact-action" href={chat || email} {...(chat ? external : {})}
-        title={chat ? label + ' on WhatsApp' : undefined}>
-        {label}{chat && <span class="sr-only"> on WhatsApp (opens in a new tab)</span>}
-        <ArrowUpRight/>
-      </a>
-      {chat && <a class="email-option" href={email} aria-label={label + ' by email'} title={label + ' by email'}>
-        <Mail size={18}/>
-      </a>}
-    </div>
-  ))}
+  <slot name="intro"/>
+  <div class="intents">
+    {intents.map(({ kind, label, chat, email }) => (
+      <div class:list={['contact-intent',kind]}>
+        <a class="contact-action" href={chat || email} {...(chat ? external : {})}
+          title={chat ? label + ' on WhatsApp' : undefined}>
+          {showcase ? (
+            <>
+              <ContactArt kind={kind}/>
+              <span class="intent-name">{label}
+                <span class="via">
+                  {chat ? <Message size={16}/> : <Mail size={16}/>}
+                  {chat ? 'Message on WhatsApp' : 'Send an email'} <ArrowUpRight size={15}/>
+                </span>
+              </span>
+            </>
+          ) : <>{label}<ArrowUpRight/></>}
+          {chat && <span class="sr-only">{!showcase && ' on WhatsApp'} (opens in a new tab)</span>}
+        </a>
+        {chat && <a class="email-option" href={email} aria-label={label + ' by email'} title={label + ' by email'}>
+          <Mail size={19}/>
+        </a>}
+      </div>
+    ))}
+  </div>
   <address>
-    <a href={links.email}><Mail size={19}/>{profile.email}</a>
-    <a href={links.whatsapp || links.call} {...(links.whatsapp ? external : {})}
-      title={links.whatsapp ? 'Message on WhatsApp' : undefined}>
-      <Phone size={18}/>{profile.phone}
-      {links.whatsapp && <span class="sr-only"> on WhatsApp (opens in a new tab)</span>}
-    </a>
-    <a href={profile.linkedin} {...external}><LinkedIn/>LinkedIn <ArrowUpRight size={16}/></a>
+    {channels.map(({ label, text, href, Icon }) => (
+      <a href={href} {...(href.startsWith('https:') ? external : {})}>
+        {showcase ? (
+          <>
+            <span class="channel-icon"><Icon size={21}/></span>
+            <span class="channel-text"><small>{label}</small>{text}</span>
+            <ArrowUpRight size={17}/>
+          </>
+        ) : (
+          <>
+            <Icon size={19}/>{text}
+            {label === 'LinkedIn' && <ArrowUpRight size={16}/>}
+            {label === 'WhatsApp' && <span class="sr-only"> on WhatsApp</span>}
+          </>
+        )}
+        {href.startsWith('https:') && <span class="sr-only"> (opens in a new tab)</span>}
+      </a>
+    ))}
   </address>
   <slot/>
 </div>

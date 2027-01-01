@@ -1,0 +1,66 @@
+---
+interface Props { kind: 'business' | 'career' | 'plane' }
+const { kind } = Astro.props;
+---
+{kind === 'plane' ? (
+  <svg class="flight" aria-hidden="true" viewBox="0 0 220 190" fill="none">
+    <defs>
+      <linearGradient id="plane-wing" x1="0" y1="0" x2=".45" y2="1">
+        <stop stop-color="#ffdebe"/><stop offset=".48" stop-color="#ff984d"/><stop offset="1" stop-color="#ff6017"/>
+      </linearGradient>
+      <linearGradient id="plane-nose" x2=".3" y2="1">
+        <stop stop-color="#ffbc78"/><stop offset=".55" stop-color="#ff7929"/><stop offset="1" stop-color="#ee420a"/>
+      </linearGradient>
+    </defs>
+    <path class="trail" d="M5 72C45 62 95 116 60 135C25 154 21 99 72 109S127 155 158 96" stroke="#ec7739" stroke-width="1.8" stroke-dasharray="5 6" stroke-linecap="round"/>
+    <g class="plane" stroke-linejoin="round" stroke-width="2">
+      <path d="M140 63L149 94L204 14Z" fill="#c03908" stroke="#c03908"/>
+      <path d="M149 94L169 81L204 14Z" fill="#ffac65" stroke="#ffac65"/>
+      <path d="M103 48L204 14L140 63Z" fill="url(#plane-wing)" stroke="url(#plane-wing)"/>
+      <path d="M150 70L204 14L187 98Z" fill="url(#plane-nose)" stroke="url(#plane-nose)"/>
+      <path d="M150 70L204 14L104 48" stroke="#fff1d8" stroke-width="1.4"/>
+      <path d="M151 70L186 97" stroke="#ffab68" stroke-width="1.2"/>
+    </g>
+    <path class="glint" d="M89 16Q90 26 99 26Q90 27 89 36Q88 27 79 26Q88 26 89 16" fill="#f87532"/>
+    <path class="glint" d="M197 116Q198 130 210 130Q198 131 197 144Q196 131 184 130Q196 130 197 116" fill="#a58be5"/>
+  </svg>
+) : kind === 'business' ? (
+  <svg class="object" aria-hidden="true" viewBox="0 0 96 96">
+    <defs>
+      <linearGradient id="bubble-back" x2=".8" y2="1">
+        <stop stop-color="#fff5e7"/><stop offset=".5" stop-color="#ffd3ae"/><stop offset="1" stop-color="#ff9f64"/>
+      </linearGradient>
+      <linearGradient id="bubble-front" x2=".4" y2="1">
+        <stop stop-color="#ffe0b8"/><stop offset=".3" stop-color="#ff954c"/><stop offset=".84" stop-color="#ff5c18"/><stop offset="1" stop-color="#df4009"/>
+      </linearGradient>
+    </defs>
+    <g transform="rotate(12 58 45)">
+      <path d="M59 23C98 23 95 56 85 65L87 79L72 71C44 76 31 64 31 47Q31 23 59 23" fill="url(#bubble-back)" stroke="#fff5e9" stroke-width="1.4"/>
+    </g>
+    <g transform="rotate(-10 37 44)">
+      <path d="M38 14C-1 14 -1 49 11 61L8 76L26 68C53 74 73 61 73 41Q73 14 38 14" fill="url(#bubble-front)" stroke="#ffbe94"/>
+      <path d="M11 30Q18 16 40 17" stroke="#fff6da" stroke-width="3" stroke-linecap="round" opacity=".72" fill="none"/>
+      {[23,38,53].map(cx => <circle cx={cx} cy="42" r="4.6" fill="white"/>)}
+    </g>
+  </svg>
+) : (
+  <svg class="object" aria-hidden="true" viewBox="0 0 96 96">
+    <defs>
+      <linearGradient id="case-base" x2=".5" y2="1">
+        <stop stop-color="#d8c9ff"/><stop offset=".65" stop-color="#9374e9"/><stop offset="1" stop-color="#6541c2"/>
+      </linearGradient>
+      <linearGradient id="case-lid" x2=".2" y2="1">
+        <stop stop-color="#f3ecff"/><stop offset=".4" stop-color="#cdb6ff"/><stop offset="1" stop-color="#a385fb"/>
+      </linearGradient>
+    </defs>
+    <g transform="rotate(-10 48 47)">
+      <rect x="32" y="13" width="32" height="25" rx="8" fill="none" stroke="url(#case-base)" stroke-width="7"/>
+      <rect x="8" y="26" width="80" height="54" rx="13" fill="url(#case-base)"/>
+      <path d="M8 41Q8 25 23 25H73Q88 25 88 41V48Q48 67 8 48Z" fill="#5737ab" opacity=".5"/>
+      <path d="M8 40Q8 24 23 24H73Q88 24 88 40V45Q48 64 8 45Z" fill="url(#case-lid)" stroke="#eee7ff"/>
+      <rect x="41" y="46" width="14" height="16" rx="5" fill="#5338b2" opacity=".45"/>
+      <rect x="41" y="44" width="14" height="16" rx="5" fill="#fff8ec" stroke="#fffbff"/>
+      <path d="M46 53H50" stroke="#ae97df" stroke-width="2" stroke-linecap="round"/>
+    </g>
+  </svg>
+)}

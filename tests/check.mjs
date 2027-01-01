@@ -63,6 +63,11 @@ async function checkContact(page) {
       assert.equal(fallback.searchParams.get('body'), text);
     }
   }
+  assert.equal(await contact.locator('address a').last().getAttribute('href'), profile.linkedin);
+  if (await contact.locator('.invitation').count()) {
+    assert.equal(await contact.locator('.meeting').getAttribute('href'), links.meeting);
+    assert.deepEqual((await contact.locator('.via').allTextContents()).map(text => text.trim()), ['Message on WhatsApp', 'Message on WhatsApp']);
+  }
   assert.equal(await contact.locator('address a').first().getAttribute('href'),
     'mailto:sahushashank589@gmail.com?subject=Portfolio%20Enquiry&body=Hi%20Shashank%2C%20I%20came%20across%20your%20portfolio%20and%20would%20like%20to%20connect.');
 }
@@ -309,6 +314,10 @@ try {
         headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
         noOverlap: name.bottom<box('.portrait').top,
         buttonsClear:button.bottom<image.top,
+        contactFits:[...document.querySelectorAll('#contact a')].every(link => {
+          const rect = link.getBoundingClientRect();
+          return rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth && link.scrollWidth <= link.clientWidth + 1;
+        }),
         cardsClear:[...document.querySelectorAll('.hero-card')].every(card=>{
           const rect = card.getBoundingClientRect();
           if(innerWidth <= 720) return rect.width === 0;
