@@ -17,7 +17,7 @@ export const profile = {
     intro: 'I enjoy helping clients work out whether they need a long-term hire or an extra engineer for the next release.',
     metrics: [
       { value: '80+', label: 'Open C2C & C2H Roles' },
-      { value: '2+ Years', label: 'Business Development' },
+      { value: '3+ Years', label: 'Business Development' },
       { value: 'Global', label: 'Client Accounts' },
     ],
     principles: [
