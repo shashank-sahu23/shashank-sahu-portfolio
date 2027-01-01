@@ -10,7 +10,6 @@ import LinkedIn from '../components/LinkedIn.astro';
 import AudienceCards from '../components/AudienceCards.astro';
 import Contact from '../components/Contact.astro';
 import About from '../components/About.astro';
-import DeepDive from '../components/DeepDive.astro';
 import ClientMarquee from '../components/ClientMarquee.astro';
 import { experience, links, profile } from '../profile';
 
@@ -47,24 +46,20 @@ const person = {
 
   <About/>
 
-  <section id="enterprise" class="wrap" aria-labelledby="enterprise-heading">
-    <h2 id="enterprise-heading" class="sr-only">Enterprise engagements</h2>
-    <DeepDive/>
-  </section>
-
   <Contact />
   <script>
     // Preserve bookmarks from when these sections lived on the homepage.
-    function followCareerBookmark() {
+    function followBookmark() {
+      if (['#enterprise', '#expertise', '#deep-dive', '#deep-dive-content'].includes(location.hash)) {
+        const clients = document.querySelector<HTMLAnchorElement>('.paths .to-clients');
+        if (clients) location.replace(clients.href + '#services');
+        return;
+      }
       if (!['#experience', '#skills', '#stories'].includes(location.hash)) return;
       const career = document.querySelector<HTMLAnchorElement>('.paths .to-career');
       if (career) location.replace(career.href + location.hash);
     }
-    window.addEventListener('hashchange', followCareerBookmark);
-    followCareerBookmark();
+    window.addEventListener('hashchange', followBookmark);
+    followBookmark();
   </script>
 </Base>
-
-<style>
-  #enterprise{scroll-margin-top:16px}
-</style>

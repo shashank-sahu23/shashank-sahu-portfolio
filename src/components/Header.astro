@@ -13,6 +13,7 @@ const sections = route === '/clients' ? ['Home', 'Services', 'Models', 'Workflow
   : ['Home', 'About', 'Enterprise', 'Experience', 'Stories'];
 const local = home || route === '/clients' || route === '/career';
 function sectionLink(section: string) {
+  if (section === 'Enterprise') return '/clients/#services';
   const hash = '#' + section.toLowerCase();
   if (route !== '/career' && ['Experience', 'Stories'].includes(section)) return '/career/' + hash;
   return (local && section !== 'Home' ? '' : base) + hash;
