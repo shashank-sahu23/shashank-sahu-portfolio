@@ -48,10 +48,10 @@ export const clients = [
   { name: 'Collabera', url: 'https://www.collabera.com/', asset: 'collabera.png', width: 164 },
 ];
 
-// Global Enterprise & IT Acquisition: the globe, the four pillars and the deep dive.
+// Global Enterprise & IT Acquisition: the globe, client planning tools and the deep dive.
 // Each market shows the local time of one city. Flags are in public/flags/.
 export const acquisition = {
-  lead: 'Choose a market to compare local hours with Indore. I use this overlap to plan interviews, client calls and handoffs between teams.',
+  lead: 'Choose a market to find a time for interviews, calls and handoffs with my team in Indore.',
   home: { place: 'Indore', zone: 'Asia/Kolkata', lat: 22.72, lng: 75.86 },
   markets: [
     { name: 'USA', flag: 'us', place: 'New York', zone: 'America/New_York', lat: 40.71, lng: -74.01 },
@@ -62,54 +62,6 @@ export const acquisition = {
     { name: 'Middle East', flag: 'ae', place: 'Dubai', zone: 'Asia/Dubai', lat: 25.2, lng: 55.27 },
     { name: 'South Africa', flag: 'za', place: 'Johannesburg', zone: 'Africa/Johannesburg', lat: -26.2, lng: 28.05 },
     { name: 'APAC', flag: 'sg', place: 'Singapore', zone: 'Asia/Singapore', lat: 1.35, lng: 103.82 },
-  ],
-  pillars: [
-    {
-      kind: 'leadership',
-      name: 'Team Leadership & Alignment',
-      tagline: 'One queue, one owner for every response.',
-      copy: 'I lead the business development team: we qualify each opportunity, decide what to pursue, name who responds and commit to a follow-up date.',
-    },
-    {
-      kind: 'relationships',
-      name: 'Strategic Client Relationships',
-      tagline: 'Every decision-maker involved before the proposal.',
-      copy: 'I bring engineering, talent acquisition, procurement and IT security together early to settle budget, timing and approvals. When priorities shift, I check the impact with delivery leads and set out the options.',
-    },
-    {
-      kind: 'staffing',
-      name: 'C2C, C2H & Dedicated Pods Staffing',
-      tagline: 'The engagement model matched to the milestone.',
-      copy: 'I match corp-to-corp, contract-to-hire and dedicated teams to the work ahead, brief vendors on the must-have skills and track every submission through the vendor management system.',
-    },
-    {
-      kind: 'governance',
-      name: 'Cross-Border Enterprise Account Governance',
-      tagline: 'Agreed terms, measured service levels.',
-      copy: 'I hold invoices to the master service agreement, coordinate handoffs across time zones and use quarterly business reviews to expand into other business units.',
-    },
-  ],
-  // Content for the working controls inside the cards.
-  queue: [
-    { role: 'Java engineer', model: 'C2C', state: 'Owner named' },
-    { role: 'ML engineer', model: 'C2H', state: 'Qualifying' },
-    { role: 'QA automation', model: 'Pod', state: 'Follow-up set' },
-  ],
-  stakeholders: [
-    { team: 'Engineering', asks: 'What will this hire build first?', agree: 'First assignment and must-have skills' },
-    { team: 'Talent acquisition', asks: 'Who gives interview feedback, and by when?', agree: 'Feedback owner and interview slots' },
-    { team: 'Procurement', asks: 'Which rate card and agreement apply?', agree: 'MSA, SOW and rate card' },
-    { team: 'IT security', asks: 'What access is needed on day one?', agree: 'Systems, devices and approvals' },
-  ],
-  models: [
-    { key: 'c2c', short: 'C2C', name: 'Corp-to-corp', how: 'You contract with the supplier, who stays the engineer’s employer.', fit: 'A fixed milestone or a skills gap' },
-    { key: 'c2h', short: 'C2H', name: 'Contract-to-hire', how: 'The engineer starts on contract and can move to your payroll.', fit: 'A long-term seat you want to test first' },
-    { key: 'pod', short: 'Dedicated pod', name: 'Dedicated pod', how: 'A standing team works only on your backlog.', fit: 'A release that needs several skills at once' },
-  ],
-  reviews: [
-    { when: 'Submission', against: 'Every submission is tracked against agreed service levels.', items: ['Time to submit', 'Fill ratio', 'Retention'] },
-    { when: 'Invoice', against: 'Every invoice is checked against the signed terms.', items: ['Rate card', 'Statement of work', 'Master service agreement'] },
-    { when: 'Quarter', against: 'Every quarter, a business review looks ahead.', items: ['Service levels', 'Open roles', 'Other business units'] },
   ],
   focus: 'Before work begins, clients should know who’s responsible, what the engagement costs and how we’ll review progress.',
   highlights: [
@@ -388,6 +340,8 @@ export const recognition: { title: string; engraving: string; issuer: string; ye
   ],
 };
 
+export const clientBrief = 'I’d like to learn how your team can help with IT hiring and custom software development.';
+const clientMessage = ['Hi Shashank,', clientBrief, 'Could we arrange a call to discuss next steps?'].join('\r\n\r\n');
 const businessMessage = 'Hi Shashank, I came across your portfolio and would like to discuss a potential business collaboration / IT staffing requirement. Could we schedule a quick call to take this forward?';
 const careerMessage = "Hi Shashank, I reviewed your portfolio and experience in Business Development & IT Staffing. I'd like to connect regarding a career opportunity that aligns well with your profile. When would be a good time to speak?";
 
@@ -398,6 +352,8 @@ const whatsapp = (message: string) =>
   profile.whatsapp && 'https://wa.me/' + profile.whatsapp.replace(/\D/g, '') + '?text=' + encode(message);
 
 export const links = {
+  clientEmail: email('Business Enquiry', clientMessage),
+  clientChat: whatsapp(clientMessage),
   business: email('Business Enquiry', businessMessage),
   career: email('Career Opportunity', careerMessage),
   businessChat: whatsapp(businessMessage),

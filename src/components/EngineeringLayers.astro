@@ -1,0 +1,84 @@
+---
+import Pen from '@lucide/astro/icons/pen-tool';
+import Code from '@lucide/astro/icons/code-xml';
+import Activity from '@lucide/astro/icons/activity';
+
+const layers = [
+  {name:'Run', Icon:Activity, y:189, edge:['#db571e','#ffb080','#f4793c'], face:['#ffdbbc','#ff9456'], label:[296,206], point:[265,207], line:'h37l19 18'},
+  {name:'Build', Icon:Code, y:133, edge:['#8164cb','#d8cbff','#9371e2'], face:['#f2edff','#bfaff9'], label:[8,132], point:[148,132], line:'H133l-20 20H92'},
+  {name:'Design', Icon:Pen, y:77, edge:['#cbc5d9','#ffffff','#d8d4e4'], face:['#fff','#fff8f3'], label:[290,21], point:[266,65], line:'h35l21-22'},
+];
+---
+<!-- The adjacent sentence conveys all three phases, including without motion. -->
+<div class="layers" aria-hidden="true" data-trace>
+  <svg viewBox="0 0 416 280" fill="none" focusable="false">
+    <defs>
+      <path id="plate" d="M-94 -10L-20 -50Q0 -61 20 -50L94 -10Q114 0 94 10L20 50Q0 61 -20 50L-94 10Q-114 0 -94 -10Z"/>
+      <path id="rim" d="M-104 0V14Q-104 20 -94 25L-20 65Q0 76 20 65L94 25Q104 20 104 14V0Z"/>
+      <radialGradient id="floor">
+        <stop stop-color="#ad5825" stop-opacity=".27"/><stop offset="1" stop-color="#f58e5a" stop-opacity="0"/>
+      </radialGradient>
+      {layers.map(({name,edge,face})=>(
+        <linearGradient id={'edge'+name}>
+          {edge.map((color,i)=><stop offset={i/2} stop-color={color}/>)}
+        </linearGradient>
+        <linearGradient id={'face'+name} x1="0" y1="0" x2="1" y2="1">
+          {face.map((color,i)=><stop offset={i} stop-color={color}/>)}
+        </linearGradient>
+      ))}
+    </defs>
+    <ellipse cx="208" cy="231" rx="139" ry="49" fill="url(#floor)"/>
+    {layers.map(({name,Icon,y,label,point,line},i)=>(
+      <g style={'--delay:'+i*160+'ms'}>
+        <g class="slice">
+          <g transform={'translate(208 '+y+')'}>
+            <use href="#rim" fill={'url(#edge'+name+')'}/>
+            <use href="#plate" fill={'url(#face'+name+')'} stroke="white" stroke-width="1.5"/>
+            {i<2 && <use href="#plate" transform="translate(0 -9) scale(.91)" fill="#42234c" opacity=".12"/>}
+            {[0,1,2].map(j=><circle cx={59+j*8} cy={37-j*4.3} r="1.9" fill={i===2?'#9956e7':'white'}/>)}
+            {i===2 && <>
+              <g transform="matrix(.8 .43 -.8 .43 0 0)" stroke="#c0a1a5" stroke-width="1.4">
+                {[0,90,180,270].map(angle=>(
+                  <g transform={'rotate('+angle+')'}>
+                    <path d="M-13 -22V-35L-24 -46M0 -22V-51M13 -22V-35L24 -46"/>
+                    {[-24,0,24].map(x=><circle cx={x} cy={x?-46:-51} r="2.5" fill="#fff"/>)}
+                  </g>
+                ))}
+              </g>
+              <use href="#rim" transform="scale(.46 .49) translate(0 -13)" fill="url(#edgeRun)"/>
+              <use href="#plate" transform="scale(.46 .49) translate(0 -13)" fill="#fa5917" stroke="#ffbc95" stroke-width="2"/>
+              <text x="0" y="0" font-weight="700" font-size="24" fill="#fff" text-anchor="middle">AI</text>
+            </>}
+          </g>
+          <g class="caption">
+            <path d={'M'+point.join(' ')+line} stroke="#85738a" stroke-dasharray="3 3" stroke-width="1.4"/>
+            <circle cx={point[0]} cy={point[1]} r="4.3" fill={i===1?'#7550be':'#f95716'} stroke="white" stroke-width="2"/>
+            <g transform={'translate('+label.join(' ')+')'}>
+              <rect width="110" height="39" rx="19.5" fill="white" stroke="#ece6e1"/>
+              <Icon x="14" y="11" size={17} color={i===1?'#724bba':'#c5410d'}/>
+              <text x="38" y="26" fill="#2b2732" font-size="18" font-weight="650">{name}</text>
+            </g>
+          </g>
+        </g>
+      </g>
+    ))}
+  </svg>
+</div>
+<style>
+  .layers{width:min(100%,430px);justify-self:center;background:radial-gradient(ellipse closest-side,#f5ebff 0%,transparent 100%)}
+  svg{width:100%;height:auto;overflow:visible;font-family:var(--ui)}
+  @media(max-width:780px){.layers{max-width:325px}}
+  .caption{filter:drop-shadow(0 5px 6px #44325512)}
+  @media(prefers-reduced-motion:no-preference){
+    .traced .slice{animation:stack .65s var(--smooth) var(--delay) backwards}
+    .traced .caption{animation:connect .45s var(--smooth) calc(.25s + var(--delay)) backwards}
+    @keyframes stack{from{opacity:0;transform:translateY(-18px)}}
+    @keyframes connect{from{opacity:0;transform:translateY(7px)}}
+    @media(hover:hover) and (pointer:fine){
+      .slice{transition:transform .4s var(--smooth)}
+      .layers:hover .slice{transform:translateY(-6px)}
+      .layers:hover svg>g:first-of-type .slice{transform:translateY(2px)}
+      .layers:hover svg>g:last-of-type .slice{transform:translateY(-14px)}
+    }
+  }
+</style>
