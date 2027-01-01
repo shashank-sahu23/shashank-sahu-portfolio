@@ -22,7 +22,7 @@ Edit services, model comparisons and workflow steps in `src/engagements.ts`. Edi
 | --- | --- | --- |
 | A summit photo | `summitGallery` in `src/profile.ts` | Export 400 px, 640 px and full-size WebPs to `public/images/summit-2026/`. Follow the file naming used by the `summit()` helper. Add an entry with its alt text, a short title, one or two factual points and the credit. It appears in the grid and the viewer automatically. |
 | An award photo | `recognition.photos` in `src/profile.ts` | Export a 640 px preview and a full-size WebP to `public/images/award/`. Add a photo entry with dimensions, alt text, title, points and credit. Optionally set `small` and `smallWidth` for a 350 px preview. With two or more photos the viewer shows previous and next buttons and a count. |
-| Client feedback | `feedback` in `src/profile.ts` | Add `{ quote, name, title }`. Use the client’s own words and publish only with their permission. “What clients say” appears in the deep dive once there is an entry. |
+| Client feedback | `feedback` in `src/profile.ts` | Add `{ quote, name, title }`. Use the client’s own words and publish only with their permission. This content is archived and not displayed. |
 | An engagement highlight | `acquisition.highlights` in `src/profile.ts` | Add a title, employer and dates, the need, your part and what it led to. Add figures only if you can support them. |
 | A market | `acquisition.markets` in `src/profile.ts` | Add a name, a city with its time zone and coordinates, and a square SVG flag in `public/flags/`. |
 | A skill | `skills` in `src/profile.ts` | Add plain text to a group’s `items`, or `{ label, icon }` with `database`, `sheet` or `workflow` for a highlighted item. Add only skills you have confirmed. |
@@ -57,10 +57,10 @@ The existing Newsreader headings, DM Sans labels and light surfaces carry throug
 
 - The client strip uses one accessible list. Its duplicate maintains the animation loop and stays out of keyboard navigation. Hover or the pause button stops motion. Keyboard navigation and reduced motion present a static list.
 - The employer links use the symbol from [Ancilar’s header](https://www.ancilar.com/) and [BestPeers’ site icon](https://bestpeers.com/wp-content/uploads/2025/07/bestpeers-fevicons.png). Source notes for employers and tools are in `public/licenses/brand-marks.txt`.
-- The homepage keeps the enterprise deep dive at `#enterprise` and `#expertise`. The market globe and interactive cards appear only on `/clients/` in `Acquisition.astro`.
+- The Enterprise link and old homepage bookmarks for `#enterprise`, `#expertise` and `#deep-dive` lead to `/clients/#services`. The deep dive is no longer displayed.
 - The globe (`src/globe.ts`) is a 2D canvas with no library. The day and night sides follow the real position of the sun. Market times and working hours come from the visitor’s clock and the browser’s time zone data. They don’t account for public holidays. Regenerating the land dots is described in `design/globe/README.md`.
 - The tour of markets stops when someone uses the globe or a market button. Pause motion stops all ambient movement, and reduced motion shows a still globe.
-- The priority queue is marked as a sample. The engagement highlights come from the résumé and the existing stories.
+- The engagement highlights are preserved in the source and no longer appear on the homepage.
 - Skills and tools are maintained separately. SQL, Advanced Excel, AI agent building, Claude and Codex are user-confirmed. The remaining product names come from the portfolio brief and existing site. CRM is kept generic.
 - The résumé lists “Rising Star Award”, Ancilar Technologies, 2026, for professional performance. The trophy itself reads “The Rising Star” and shows Shashank Sahu’s name and the Ancilar mark. No date is engraved.
 

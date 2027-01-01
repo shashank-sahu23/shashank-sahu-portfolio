@@ -13,6 +13,7 @@ const sections = route === '/clients' ? ['Home', 'Services', 'Models', 'Workflow
   : ['Home', 'About', 'Enterprise', 'Experience', 'Stories'];
 const local = home || route === '/clients' || route === '/career';
 function sectionLink(section: string) {
+  if (section === 'Enterprise') return '/clients/#services';
   const hash = '#' + section.toLowerCase();
   if (route !== '/career' && ['Experience', 'Stories'].includes(section)) return '/career/' + hash;
   return (local && section !== 'Home' ? '' : base) + hash;
@@ -25,7 +26,7 @@ function sectionLink(section: string) {
     <button class="menu-toggle" aria-expanded="false" aria-controls="navigation" aria-label="Open menu">
       <Menu class="open-icon" /><X class="close-icon" />
     </button>
-    <nav id="navigation" aria-label="Main" style={local && !home ? "--orange:#b33806" : undefined}>
+    <nav id="navigation" aria-label="Main" style={local ? "--orange:#b33806" : undefined}>
       {sections.map((section,i) => <a href={sectionLink(section)} aria-current={home && !i ? 'location' : undefined}>{section}</a>)}
     </nav>
     <a href="#contact" class="button talk">Let’s Talk <ArrowUpRight size={18}/></a>

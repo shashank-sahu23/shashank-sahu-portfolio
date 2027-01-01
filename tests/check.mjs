@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { clients, profile, links, event, experience, acquisition, feedback, tools, recognition, summitGallery } from '../src/profile.ts';
+import { clients, profile, links, event, experience, acquisition, tools, recognition, summitGallery } from '../src/profile.ts';
 
 const origin = process.env.TEST_URL || 'http://127.0.0.1:3000';
 const executablePath = process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
@@ -178,9 +178,10 @@ try {
   assert.deepEqual(await about.locator('article h3').allTextContents(), profile.about.principles.map(p => p.title));
   assert.equal(await about.locator('img, picture, video').count(), 0);
   assert(await about.evaluate(el => el.getAnimations({subtree:true}).length === 0));
-  // Global Enterprise & IT Acquisition: globe, markets and deep dive.
-  const enterprise = page.locator('#enterprise');
-  assert.equal(await enterprise.locator('.opening, .pillars, .markets, canvas, .motion-toggle').count(), 0);
+  // The home page flows directly from About to Contact. Planning stays on Clients.
+  assert.equal(await page.locator('#enterprise, #deep-dive, #deep-dive-content').count(), 0);
+  assert.deepEqual(await page.locator('main > section').evaluateAll(els => els.slice(-2).map(el => el.id)), ['about', 'contact']);
+  assert.equal(await page.locator('nav a[href="/clients/#services"]').count(), 1);
   const clientPage = await context.newPage();
   watch(clientPage);
   await clientPage.goto(origin+'/clients/');
@@ -211,20 +212,6 @@ try {
     // Both ends of the route are drawn on the side of the globe that faces the visitor.
     assert.deepEqual(await clientSection.locator('.pin-label').evaluateAll(tags => tags.map(t => t.style.opacity)), ['1','1'], market.name);
   }
-  const dive = page.locator('#deep-dive');
-  const diveContent = dive.locator('.content');
-  assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0), 'the deep dive starts closed');
-  await dive.getByRole('button', { name:'Open the deep dive' }).press('Enter');
-  const closeDive = dive.getByRole('button', { name:'Close the deep dive' });
-  assert.equal(await closeDive.getAttribute('aria-expanded'), 'true');
-  assert(await diveContent.evaluate(el => !el.inert && el.offsetHeight > 300));
-  assert.deepEqual(await dive.locator('.case h4').allTextContents(), acquisition.highlights.map(h => h.title));
-  assert.deepEqual(await dive.locator('ol h4').allTextContents(), acquisition.growth.map(g => g.step));
-  assert.equal(await dive.locator('figure').count(), feedback.length);
-  assert.equal(await dive.locator('.enquire').getAttribute('href'), links.business);
-  await closeDive.press('Space');
-  assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0));
-
   await clientPage.setViewportSize({width:1440,height:1500});
   await clientSection.locator('.world').scrollIntoViewIfNeeded();
   await clientSection.evaluate(el => el.addEventListener('motion', e => el.dataset.playing = String(e.detail)));
@@ -247,7 +234,7 @@ try {
   await settle(clientPage);
   assert(!await running());
   await page.evaluate(() => window.scrollTo(0,0));
-  console.log('Globe, market times, deep dive and motion preferences passed.');
+  console.log('Globe, market times and motion preferences passed.');
 
   assert.equal(await page.locator('#skills, .tools, a[href="#skills"]').count(), 0);
   await careerPage.goto(origin+'/career/#skills');
@@ -316,10 +303,6 @@ try {
           const rect = el.getBoundingClientRect(), parent = el.parentElement.getBoundingClientRect();
           return el.scrollWidth <= el.clientWidth + 1 && rect.left >= parent.left - 1 && rect.right <= parent.right + 1;
         }),
-        enterpriseFits:[...document.querySelectorAll('#enterprise .cover')].every(el =>
-          el.scrollWidth <= el.clientWidth + 1),
-        // Each target is at least 44 px tall.
-        enterpriseTargets:[...document.querySelectorAll('#enterprise .cover button')].every(el => el.offsetHeight >= 44),
         nameFits:name.right<=innerWidth,
         headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
         noOverlap: name.bottom<box('.portrait').top,
@@ -354,7 +337,8 @@ try {
       assert(!await nav.isVisible());
       assert(await toggle.evaluate(el=>el===document.activeElement));
     }
-    for(const id of ['about','enterprise']) {
+    {
+      const id = 'about';
       if(small)await toggle.click();
       await nav.locator('[href="#'+id+'"]').click();
       await page.waitForURL('**/#'+id);
@@ -364,15 +348,22 @@ try {
         const expected = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
           + parseFloat(getComputedStyle(section).scrollMarginTop);
         const top = section.getBoundingClientRect().top;
-        const label = section.querySelector('.eyebrow, .cover').getBoundingClientRect();
+        const label = section.querySelector('.eyebrow').getBoundingClientRect();
         const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 1;
         return (Math.abs(top - expected) < 1 || (atEnd && top > expected)) &&
           label.top >= document.querySelector('.masthead').getBoundingClientRect().bottom && label.bottom <= innerHeight;
       }, id);
     }
-    // Links to the former Expertise section arrive at the merged one.
-    await page.goto(origin+'/#expertise');
-    assert(await page.evaluate(() => Math.abs(document.getElementById('expertise').getBoundingClientRect().top - document.getElementById('enterprise').getBoundingClientRect().top) < 1));
+    if (small) await toggle.click();
+    await nav.locator('[href="/clients/#services"]').click();
+    await page.waitForURL(origin+'/clients/#services');
+    await page.locator('#service-heading').waitFor();
+    await page.goto(origin+'/');
+    for (const hash of ['#enterprise', '#expertise', '#deep-dive']) {
+      await page.goto(origin+'/'+hash);
+      await page.waitForURL(origin+'/clients/#services');
+      await page.goto(origin+'/');
+    }
     await page.locator('.talk').click();
     await page.waitForURL('**/#contact');
     await page.locator('footer a').click();
@@ -398,10 +389,8 @@ try {
     // The award opens from both the button and the photograph.
     await viewPhoto(careerPage, careerPage.getByRole('button', { name: 'View Award', exact: true }), recognition.photos[0], '', 'Escape');
     await viewPhoto(careerPage, careerPage.locator('.award-photo'), recognition.photos[0], '', 'button');
-    await page.locator('#deep-dive button').click();
     await page.evaluate(()=>window.scrollTo(0,0));
     await audit(page, 'home '+width);
-    await page.locator('#deep-dive button').click();
     console.log('Interactions, award viewer and automated accessibility audit finished at '+width+' px.');
   }
 
@@ -494,7 +483,7 @@ try {
   await direct.evaluate(async () => { window.scrollTo(0, document.body.scrollHeight); await new Promise(r => setTimeout(r, 400)); });
   await direct.waitForLoadState('networkidle');
   assert(!requested.some(path => fullSizes.has(path)), 'full-size gallery photos load only when opened');
-  assert.equal(await direct.locator('nav a[href="/#enterprise"]').count(), 1);
+  assert.equal(await direct.locator('nav a[href="/clients/#services"]').count(), 1);
   const backLinks = await direct.locator('a[href="/career/#stories"]').count();
   assert(backLinks >= 2, 'return links to the summit section');
   await checkContact(direct);
