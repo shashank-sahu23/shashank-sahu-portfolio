@@ -2,6 +2,9 @@
 import Pause from '@lucide/astro/icons/pause';
 import Play from '@lucide/astro/icons/play';
 import { clients } from '../profile';
+
+// Compensate for different wordmark proportions without resizing the Clients page.
+const stripWidths: Record<string, number> = { Birlasoft: 144, Xebia: 101, Turing: 135 };
 ---
 <section class="clients wrap" aria-labelledby="client-heading">
   <div class="client-title">
@@ -10,12 +13,12 @@ import { clients } from '../profile';
       <Pause size={16}/><Play size={16}/>
     </button>
   </div>
-  <p class="sr-only">I’ve worked with these clients across my professional roles.</p>
+  <p class="client-summary">Engagements and talent partnerships delivered across enterprise technology teams—including Birlasoft, Persistent Systems, Xebia, Turing, and Collabera.</p>
   <div id="client-strip">
     <ul>
       {clients.map(client => <li>
         <a href={client.url} target="_blank" rel="noopener noreferrer" title={client.name}
-          style={'--logo-width:' + client.width}>
+          style={'--logo-width:' + (stripWidths[client.name] ?? client.width)}>
           <img src={'/clients/'+client.asset} alt={client.name} />
         </a>
       </li>)}
@@ -32,6 +35,12 @@ import { clients } from '../profile';
   copy.querySelectorAll('a').forEach(link => link.tabIndex = -1);
   strip.append(copy);
   clients.classList.add('animated');
+  // Browsers may leave a partially visible link at the edge when tabbing.
+  strip.addEventListener('focusin', ({ target }) => {
+    if (target instanceof HTMLAnchorElement && target.matches(':focus-visible')) {
+      target.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'instant' });
+    }
+  });
   toggle.addEventListener('click', () => {
     const paused = clients.classList.toggle('paused');
     toggle.setAttribute('aria-label', paused ? 'Resume client logos' : 'Pause client logos');

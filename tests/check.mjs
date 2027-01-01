@@ -66,13 +66,20 @@ async function checkContact(page) {
   assert.equal(await contact.locator('address a').last().getAttribute('href'), profile.linkedin);
   if (await contact.locator('.invitation').count()) {
     assert.equal(await contact.locator('.meeting').getAttribute('href'), links.meeting);
-    assert.deepEqual((await contact.locator('.via').allTextContents()).map(text => text.trim()), ['Message on WhatsApp', 'Message on WhatsApp']);
+    assert.equal(await contact.locator('h2').textContent(), 'Let’s build what’s next.');
+    for (const label of ['Business Enquiry', 'Career Opportunity']) {
+      const trigger = contact.getByRole('link', {name: label + ' on WhatsApp'});
+      assert.equal(await trigger.count(), 1);
+      assert((await trigger.getAttribute('href')).startsWith('https://wa.me/'));
+    }
   }
   assert.equal(await contact.locator('address a').first().getAttribute('href'),
     'mailto:sahushashank589@gmail.com?subject=Portfolio%20Enquiry&body=Hi%20Shashank%2C%20I%20came%20across%20your%20portfolio%20and%20would%20like%20to%20connect.');
 }
 
 async function checkMarquee(page) {
+  assert.equal(await page.locator('.client-summary').textContent(),
+    'Engagements and talent partnerships delivered across enterprise technology teams—including Birlasoft, Persistent Systems, Xebia, Turing, and Collabera.');
   const strip = page.locator('#client-strip');
   const toggle = page.locator('.client-title button');
   const groups = strip.locator('ul');
@@ -108,9 +115,15 @@ async function checkMarquee(page) {
   await toggle.click();
   assert.deepEqual(await states(), ['running','running']);
   await page.setViewportSize({width:390,height:844});
+  const rowHeight = await strip.evaluate(el => el.offsetHeight);
   for (const a of await groups.first().locator('a').all()) {
     await page.keyboard.press('Tab');
-    assert(await a.evaluate(el => el === document.activeElement && el.getBoundingClientRect().right <= innerWidth));
+    assert.equal(await strip.evaluate(el => el.offsetHeight), rowHeight);
+    assert(await a.evaluate(el => {
+      const link = el.getBoundingClientRect();
+      const viewport = el.closest('#client-strip').getBoundingClientRect();
+      return el === document.activeElement && link.left >= viewport.left && link.right <= viewport.right;
+    }));
     assert.equal(await groups.last().isVisible(), false);
   }
   await page.emulateMedia({reducedMotion:'reduce'});
