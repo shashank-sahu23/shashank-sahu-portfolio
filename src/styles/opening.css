@@ -117,11 +117,10 @@
 .hero-card p{font-size:14px;color:#616065;line-height:1.5}
 .card-heading{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;letter-spacing:-.035em}
 .card-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px}
-.openings{left:7%;top:12%;width:235px}
-.openings .card-icon{color:#2565ea;background:#ecf3ff}
-.openings p{margin:8px 0 12px}
-.pipeline {border-radius:8px;height:6px;background:#ebeff6}
-.pipeline::before{content:'';display:block;height:100%;border-radius:inherit;width:75%;background:#377afa}
+.enterprise-ai{left:7%;top:12%;width:254px}
+.enterprise-ai .card-icon{color:#2565ea;background:#ecf3ff}
+.enterprise-ai p{margin:7px 0 10px;letter-spacing:-.015em;color:#525665}
+.code-circuit{display:block;width:100%;color:#377afa}
 .regions{left:1%;top:61%;rotate:-2deg;display:flex;gap:13px;align-items:center}
 .regions .card-icon{color:#ee540c;background:#fff0e7;width:40px;height:40px;border-radius:50%}
 .regions p{font-size:13px;font-weight:500;margin-bottom:3px}
@@ -146,12 +145,12 @@
   .nav-bar .brand{font-size:21px}
   .nav-bar .talk{padding-inline:16px}
   .hero-scene{height:clamp(300px,38vw,380px)}
-  .openings{left:6%}
+  .enterprise-ai{left:6%}
   .regions{left:3%}
 }
 @media(max-width:900px) {
   .hero-card{padding:14px 15px}
-  .openings{left:4%;width:210px}
+  .enterprise-ai{left:4%;width:232px}
   .regions{left:2%;gap:8px}
   .regions strong{font-size:13px}
   .regions .card-icon{width:32px;height:32px}

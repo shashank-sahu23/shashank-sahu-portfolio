@@ -128,6 +128,8 @@ try {
   assert.equal(await page.locator('.hero .primary').getAttribute('href'), links.business);
   assert.equal(await page.locator('.hero .secondary').getAttribute('href'), '/career/#experience');
   assert.equal(await page.locator('.hero-card').count(), 3);
+  assert.equal(await page.locator('.enterprise-ai .card-heading').textContent(), 'Enterprise AI');
+  assert.equal(await page.locator('.enterprise-ai p').textContent(), 'Custom software development');
   await checkContact(page);
   await checkMarquee(page);
   for (const client of clients) {
