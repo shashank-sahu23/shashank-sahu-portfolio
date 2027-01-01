@@ -128,7 +128,8 @@ try {
     // The viewer's image has no source until a photo is opened.
     await Promise.all([...document.images].filter(img => img.getAttribute('src')).map(img => {img.loading = 'eager';return img.decode()}));
   });
-  assert.equal(await page.locator('h1').textContent(), 'Scaling Global Tech Teams With AI & Engineering Talent');
+  assert.equal(await page.locator('h1').textContent(), 'Scaling Global Tech Teams With AI & Engineering Talent.');
+  assert.equal(await page.locator('.hero .lead').textContent(), profile.role + ' helping founders, CTOs, and enterprise leaders across the USA, UK, Europe, and APAC hire vetted engineering talent and build scalable software solutions.');
   assert.equal(await page.locator('.portrait img').getAttribute('alt'), profile.name + ', ' + profile.role);
   assert.equal(await page.locator('.hero .primary').getAttribute('href'), links.business);
   assert.equal(await page.locator('.hero .secondary').getAttribute('href'), '/career/#experience');
@@ -177,12 +178,18 @@ try {
     assert(await link.locator('img').evaluate(img => img.complete && img.naturalWidth > 0), job.company+' logo loads');
   }
   const about = page.locator('#about');
-  assert.equal(await about.locator('h2').textContent(), 'Why I do this work');
+  assert.equal(await about.locator('h2').textContent(), profile.about.headline);
   assert.equal(await about.locator('.copy a').getAttribute('href'), experience[0].url);
-  assert((await about.locator('.copy').innerText()).includes(' at ' + experience[0].company));
+  assert.equal(await about.locator('.copy a').getAttribute('target'), '_blank');
+  assert.deepEqual(await about.locator('.copy p').allInnerTexts(), [
+    `I’m ${profile.name}, a ${profile.role} at ${experience[0].company}, based in ${profile.city}. ${profile.about.intro}`,
+    profile.about.approach,
+  ]);
   assert.deepEqual(await about.locator('.links a').evaluateAll(as => as.map(a => a.getAttribute('href'))), ['#contact','/career/#experience']);
   assert.deepEqual(await about.locator('dd').allTextContents(), profile.about.metrics.map(m => m.value));
-  assert.deepEqual(await about.locator('article h3').allTextContents(), profile.about.principles.map(p => p.title));
+  assert.deepEqual(await about.locator('dt').allTextContents(), profile.about.metrics.map(m => m.label));
+  assert.deepEqual(await about.locator('article h3').allTextContents(), profile.about.services.map(s => s.title));
+  assert.deepEqual(await about.locator('article p').allTextContents(), profile.about.services.map(s => s.copy));
   assert.equal(await about.locator('img, picture, video').count(), 0);
   assert(await about.evaluate(el => el.getAnimations({subtree:true}).length === 0));
   // The home page flows directly from About to Contact. Planning stays on Clients.
