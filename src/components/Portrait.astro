@@ -1,5 +1,5 @@
 ---
-import Briefcase from '@lucide/astro/icons/briefcase-business';
+import BrainCircuit from '@lucide/astro/icons/brain-circuit';
 import Globe from '@lucide/astro/icons/globe';
 import Reply from '@lucide/astro/icons/reply';
 import { profile } from '../profile';
@@ -37,10 +37,19 @@ import { profile } from '../profile';
       width="1536" height="1024" alt={profile.name + ', ' + profile.role} fetchpriority="high"
     />
   </div>
-  <div class="hero-card openings">
-    <div class="card-heading"><span class="card-icon"><Briefcase size={19}/></span>80+ Open Roles</div>
-    <p>Active C2C / C2H pipeline</p>
-    <div class="pipeline" aria-hidden="true"></div>
+  <div class="hero-card enterprise-ai">
+    <div class="card-heading"><span class="card-icon"><BrainCircuit size={20} aria-hidden="true"/></span>Enterprise AI</div>
+    <p>Custom software development</p>
+    <svg class="code-circuit" viewBox="0 0 210 26" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g stroke-width="1.5" opacity=".35">
+        <path d="M4 13H88 M20 4H57L66 13 M20 22H57L66 13"/>
+        <path d="M206 13H122 M190 4H153L144 13 M190 22H153L144 13"/>
+      </g>
+      { [4, 206].map(x => <circle cx={x} cy="13" r="2" fill="currentColor"/>) }
+      { [20, 190].map(x => [4, 22].map(y => <circle cx={x} cy={y} r="2" stroke-width="1.5"/>)) }
+      <rect x="88" y="1" width="34" height="24" rx="8" fill="currentColor"/>
+      <path d="M100 10L97 13L100 16 M110 10L113 13L110 16 M107 8L103 18" stroke="white" stroke-width="1.7"/>
+    </svg>
   </div>
   <div class="hero-card regions">
     <span class="card-icon"><Globe size={21}/></span>
