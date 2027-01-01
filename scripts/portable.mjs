@@ -32,6 +32,8 @@ const licenses = readdirSync('dist/licenses').map(name =>
 const built = {};
 for (const { source, output } of pages) {
   let page = readFileSync(source,'utf8')
+    // Offline pages already embed fonts directly in their styles.
+    .replace(/<link rel="preload" as="font"[^>]*>/g, '')
     .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_,path)=>{
       const css=readFileSync('dist'+path,'utf8').replace(/url\(["']?(\/[^"')]+)["']?\)/g,(__,u)=>'url('+embed(u)+')');
       return '<style>'+css+'</style>';
