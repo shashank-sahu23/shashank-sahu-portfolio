@@ -66,9 +66,10 @@ async function checkContact(page) {
   assert.equal(await contact.locator('address a').last().getAttribute('href'), profile.linkedin);
   if (await contact.locator('.invitation').count()) {
     assert.equal(await contact.locator('.meeting').getAttribute('href'), links.meeting);
-    assert.equal(await contact.locator('h2').textContent(), 'Let’s build what’s next.');
-    for (const label of ['Business Enquiry', 'Career Opportunity']) {
-      const trigger = contact.getByRole('link', {name: label + ' on WhatsApp'});
+    assert.equal(await contact.locator('h2').textContent(), 'Let’s talk.');
+    assert.equal(await contact.locator('h2 + p').textContent(), 'Building a team, planning a software project, or exploring a leadership role—let’s connect.');
+    for (const [label, audience] of [['Business Enquiry', 'Clients'], ['Career Opportunity', 'Hiring']]) {
+      const trigger = contact.getByRole('link', {name: label + ' Direct WhatsApp · ' + audience});
       assert.equal(await trigger.count(), 1);
       assert((await trigger.getAttribute('href')).startsWith('https://wa.me/'));
     }
@@ -334,7 +335,8 @@ try {
         headerFits: innerWidth<=840 || (box('nav').right + 12 <= box('.talk').left && box('nav').left >= box('.brand').right + 12),
         noOverlap: name.bottom<box('.portrait').top,
         buttonsClear:button.bottom<image.top,
-        contactFits:[...document.querySelectorAll('#contact a')].every(link => {
+        equalRows: box('#contact .contact-intent:first-child').height === box('#contact .contact-intent:last-child').height,
+        contactFits:[...document.querySelectorAll('#contact a, footer a')].every(link => {
           const rect = link.getBoundingClientRect();
           return rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth && link.scrollWidth <= link.clientWidth + 1;
         }),
