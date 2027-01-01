@@ -67,7 +67,7 @@ async function checkContact(page) {
   if (await contact.locator('.invitation').count()) {
     assert.equal(await contact.locator('.meeting').getAttribute('href'), links.meeting);
     assert.equal(await contact.locator('h2').textContent(), 'Let’s talk.');
-    assert.equal(await contact.locator('h2 + p').textContent(), 'Building a team, planning a software project, or exploring a leadership role—let’s connect.');
+    assert.equal(await contact.locator('h2 + p').textContent(), 'Building a team, planning a software project, or exploring a leadership role, let’s connect.');
     for (const [label, audience] of [['Business Enquiry', 'Clients'], ['Career Opportunity', 'Hiring']]) {
       const trigger = contact.getByRole('link', {name: label + ' Direct WhatsApp · ' + audience});
       assert.equal(await trigger.count(), 1);
@@ -80,7 +80,7 @@ async function checkContact(page) {
 
 async function checkMarquee(page) {
   assert.equal(await page.locator('.client-summary').textContent(),
-    'Engagements and talent partnerships delivered across enterprise technology teams—including Birlasoft, Persistent Systems, Xebia, Turing, and Collabera.');
+    'Engagements and talent partnerships delivered across enterprise technology teams.');
   const strip = page.locator('#client-strip');
   const toggle = page.locator('.client-title button');
   const groups = strip.locator('ul');
