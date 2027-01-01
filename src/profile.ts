@@ -14,27 +14,29 @@ export const profile = {
   whatsapp: '917089088702', // Clear to use email and phone links only.
   portrait: { large: '/images/shashank-1536.webp', small: '/images/shashank-840.webp' },
   about: {
-    intro: 'I enjoy helping clients work out whether they need a long-term hire or an extra engineer for the next release.',
+    headline: 'Bridging global tech demand with the right engineering talent.',
+    intro: 'I partner with founders, CTOs, and enterprise leaders across the USA, UK, Europe, and APAC to build high-performing tech teams and deliver scalable software solutions.',
+    approach: 'From rapid C2C/C2H staff augmentation to end-to-end AI and custom engineering partnerships, I cut through hiring noise by aligning the right talent, vendors, and delivery teams directly with your product roadmap.',
     metrics: [
       { value: '80+', label: 'Open C2C & C2H Roles' },
       { value: '3+ Years', label: 'Business Development' },
       { value: 'Global', label: 'Client Accounts' },
     ],
-    principles: [
+    services: [
       {
         icon: 'focus',
-        title: 'Start with the work',
-        copy: 'I ask what the new hire will work on first and which skills they’ll need on day one.',
+        title: 'IT Staffing & Augmentation',
+        copy: 'Rapid deployment of vetted engineers across C2C, C2H, and full-time models, matched directly to your day-one tech stack and sprint goals.',
       },
       {
         icon: 'sync',
-        title: 'Share feedback',
-        copy: 'I share technical feedback with recruiters so they can refine the shortlist.',
+        title: 'Enterprise & AI Solutions',
+        copy: 'End-to-end custom software development and AI-driven technology partnerships tailored for startups, product companies, and global enterprises.',
       },
       {
         icon: 'global',
-        title: 'Stay involved',
-        copy: 'After a proposal goes out, I track open questions and tell the client when to expect an answer.',
+        title: 'Account & Vendor Management',
+        copy: 'Direct coordination with founders, CTOs, and recruitment vendors across time zones, keeping shortlists sharp, feedback loops tight, and communication transparent from discovery to onboarding.',
       },
     ],
   },

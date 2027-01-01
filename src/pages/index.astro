@@ -13,7 +13,7 @@ import About from '../components/About.astro';
 import ClientMarquee from '../components/ClientMarquee.astro';
 import { experience, links, profile } from '../profile';
 
-const title = profile.name + ' — Business Development & IT Staffing';
+const title = profile.name + ' | Business Development & IT Staffing';
 const meta = profile.role + ' in ' + profile.city + ', ' + profile.country + '. ' + profile.description;
 const person = {
   '@context': 'https://schema.org', '@type': 'Person', name: profile.name, jobTitle: profile.role,
@@ -24,8 +24,8 @@ const person = {
 <Base title={title} description={meta} image={profile.portrait.large} imageAlt={profile.name} type="profile" home schema={person}>
   <section class="hero" aria-labelledby="name">
     <div class="intro">
-      <h1 id="name">Scaling <em>Global Tech</em> Teams <span>With AI &amp; Engineering Talent</span></h1>
-      <p class="lead">I lead a business development team and manage enterprise accounts. I work with founders and CTOs to plan IT staffing and staff augmentation around their delivery goals.</p>
+      <h1 id="name">Scaling <em>Global Tech</em> Teams <span>With AI &amp; Engineering Talent.</span></h1>
+      <p class="lead">{profile.role} helping founders, CTOs, and enterprise leaders across the USA, UK, Europe, and APAC hire vetted engineering talent and build scalable software solutions.</p>
       <div class="actions">
         <a class="button primary" href={links.business}>Business Enquiry <ArrowUpRight size={19}/></a>
         <a class="button secondary" href="/career/#experience">View Experience <ArrowDown size={18}/></a>
