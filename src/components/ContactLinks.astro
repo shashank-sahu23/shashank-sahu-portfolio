@@ -2,16 +2,16 @@
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import Mail from '@lucide/astro/icons/mail';
 import Phone from '@lucide/astro/icons/phone';
-import Message from '@lucide/astro/icons/message-circle';
+import Messages from '@lucide/astro/icons/messages-square';
+import Briefcase from '@lucide/astro/icons/briefcase-business';
 import LinkedIn from './LinkedIn.astro';
-import ContactArt from './ContactArt.astro';
 import { links, profile } from '../profile';
 
 interface Props { showcase?: boolean }
 const { showcase = false } = Astro.props;
 const intents = [
-  { kind: 'business', label: 'Business Enquiry', chat: links.businessChat, email: links.business },
-  { kind: 'career', label: 'Career Opportunity', chat: links.careerChat, email: links.career },
+  { Icon: Messages, audience: 'Clients', label: 'Business Enquiry', chat: links.businessChat, email: links.business },
+  { Icon: Briefcase, audience: 'Hiring', label: 'Career Opportunity', chat: links.careerChat, email: links.career },
 ] as const;
 const external = { target: '_blank', rel: 'noopener noreferrer' };
 const channels = [
@@ -23,19 +23,17 @@ const channels = [
 <div class="contact-links">
   <slot name="intro"/>
   <div class="intents">
-    {intents.map(({ kind, label, chat, email }) => (
-      <div class:list={['contact-intent',kind]}>
+    {intents.map(({ Icon, audience, label, chat, email }) => (
+      <div class="contact-intent">
         <a class="contact-action" href={chat || email} {...(chat ? external : {})}
           title={chat ? label + ' on WhatsApp' : undefined}>
           {showcase ? (
             <>
-              <ContactArt kind={kind}/>
+              <span class="intent-icon"><Icon size={23} aria-hidden="true"/></span>
               <span class="intent-name">{label}
-                <span class="via">
-                  {chat ? <Message size={16}/> : <Mail size={16}/>}
-                  {chat ? 'on WhatsApp' : 'Send an email'} <ArrowUpRight size={15}/>
-                </span>
+                <span class="via">{chat ? 'Direct WhatsApp' : 'Email'} · {audience}</span>
               </span>
+              <ArrowUpRight size={19} aria-hidden="true"/>
             </>
           ) : <>{label}<ArrowUpRight/></>}
           {chat && <span class="sr-only">{!showcase && ' on WhatsApp'} (opens in a new tab)</span>}

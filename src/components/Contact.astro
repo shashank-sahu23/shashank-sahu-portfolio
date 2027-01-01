@@ -2,7 +2,6 @@
 import CalendarDays from '@lucide/astro/icons/calendar-days';
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right';
 import ContactLinks from './ContactLinks.astro';
-import ContactArt from './ContactArt.astro';
 import { links, profile } from '../profile';
 import '../styles/contact.css';
 ---
@@ -11,25 +10,12 @@ import '../styles/contact.css';
     <ContactLinks showcase>
       <div slot="intro" class="invitation">
         <p class="eyebrow">Contact</p>
-        <h2 id="contact-title">Let’s build <em>what’s next.</em></h2>
-        <p>Whether you are scaling engineering pods, exploring AI and custom software delivery, or evaluating me for a leadership role—let’s connect.</p>
+        <h2 id="contact-title">Let’s talk<span>.</span></h2>
+        <p>Building a team, planning a software project, or exploring a leadership role—let’s connect.</p>
         <a class="button meeting" href={links.meeting} target={profile.bookingUrl ? '_blank' : undefined} rel="noopener noreferrer">
           <CalendarDays size={19}/>{links.meetingLabel}<ArrowUpRight size={18}/>
         </a>
-        <ContactArt kind="plane" />
       </div>
     </ContactLinks>
   </div>
 </section>
-
-<script>
-  const contact = document.querySelector('.connect');
-  if (contact && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      contact.classList.add('arrived');
-      observer.disconnect();
-    }, {threshold: 0.12});
-    observer.observe(contact);
-  }
-</script>
