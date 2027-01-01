@@ -8,22 +8,22 @@ import { profile, links } from '../profile';
   <div>
     <p class="eyebrow">Business enquiry</p>
     <h2 id="enquiry-title">Let’s <em>talk</em></h2>
-    <p>Share a hiring need, a software project or a partnership idea.</p>
+    <p>I can help you hire for IT roles, plan a custom software development project, or both.</p>
     <div class="direct">
-      <a href={links.business}>{profile.email}</a>
+      <a href={links.clientEmail}>{profile.email}</a>
       <a href={links.call}>{profile.phone}</a>
       <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn <span class="sr-only">(new tab)</span>↗</a>
     </div>
   </div>
   <div>
     <div class="draft">
-      <label for="brief">What are you looking for?</label>
-      <textarea id="brief" rows="4" maxlength="500" placeholder="Project or role, tech stack, preferred start date and time zone…" aria-describedby="draft-note"></textarea>
+      <label for="brief">What do you need, and when?</label>
+      <textarea id="brief" rows="4" maxlength="500" placeholder="Tell me about the IT roles you need to fill or the software you want to build…" aria-describedby="draft-note"></textarea>
       <p id="draft-note">Review and send the draft in your app. This site doesn’t save your enquiry.</p>
     </div>
     <div class="actions">
-      <a class="button primary" id="mail" href={links.business}><Mail size={18}/> Email enquiry</a>
-      {links.businessChat && <a class="button secondary" id="chat" href={links.businessChat} target="_blank" rel="noopener noreferrer"><Chat size={18}/> WhatsApp <span class="sr-only">(new tab)</span></a>}
+      <a class="button primary" id="mail" href={links.clientEmail}><Mail size={18}/> Email enquiry</a>
+      {links.clientChat && <a class="button secondary" id="chat" href={links.clientChat} target="_blank" rel="noopener noreferrer"><Chat size={18}/> WhatsApp <span class="sr-only">(new tab)</span></a>}
     </div>
   </div>
 </section>
@@ -38,7 +38,7 @@ import { profile, links } from '../profile';
   function updateDraft() {
     const text = brief.value.trim();
     const body = encodeURIComponent([
-      'Hi Shashank, I’d like to discuss a business requirement.',
+      'Hi Shashank,',
       text,
       'Could we arrange a call to discuss next steps?',
     ].join('\r\n\r\n'));
@@ -46,12 +46,11 @@ import { profile, links } from '../profile';
     if (chat && defaultChat) chat.href = text ? defaultChat.split('?')[0]+'?text='+body : defaultChat;
   }
 
-  // Switching models may replace a suggestion, but never a visitor’s own notes.
-  document.querySelectorAll<HTMLAnchorElement>('[data-model]').forEach(link=>{
+  // Switching options may replace a suggestion, but never a visitor’s own notes.
+  document.querySelectorAll<HTMLAnchorElement>('[data-draft]').forEach(link=>{
     link.addEventListener('click',()=>{
       if (brief.value.trim() && brief.value !== suggestion) return;
-      const model = link.dataset.model;
-      suggestion = 'I’m interested in '+(model==='Dedicated team' ? 'a dedicated team' : model+' staffing')+'.';
+      suggestion = link.dataset.draft!;
       brief.value = suggestion;
       updateDraft();
     });

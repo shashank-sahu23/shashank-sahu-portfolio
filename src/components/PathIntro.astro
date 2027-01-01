@@ -22,7 +22,7 @@ const career=path==='career';
         <p class="summary">I lead a business development team, manage enterprise accounts and coordinate IT staffing with clients and vendors across time zones.</p>
       </> : <>
         <h1>Build your <em>team.</em></h1>
-        <p class="summary">Need an engineer, a dedicated team or help scoping a software project? I’m Shashank Sahu. I’ll help you compare options and coordinate the next steps with recruiters and delivery leads.</p>
+        <p class="summary">I’m Shashank Sahu. I help hiring managers fill tech roles and founders build software. I’m your point of contact for both.</p>
       </>}
       <div class="actions">
         {career ? <>
@@ -34,7 +34,7 @@ const career=path==='career';
         </>}
       </div>
     </div>
-    <div class="art"><PathArt path={path} lead/></div>
+    <div class="art">{career ? <PathArt path={path} lead/> : <slot name="team"/>}</div>
   </div>
 </div>
 <script>
@@ -72,6 +72,7 @@ const career=path==='career';
   .secondary{border-color:#d9d6d2;background:white}
   .secondary:hover{color:var(--ink-accent);border-color:currentColor}
   .art{width:91%;justify-self:center}
+  .intro-clients .art{width:106%}
   @media(prefers-reduced-motion:no-preference){
     .message{animation:open .6s var(--smooth) backwards}
     @keyframes open{from{opacity:0;transform:translateY(14px)}}
@@ -81,6 +82,7 @@ const career=path==='career';
     .wrap{grid-template-columns:1fr;text-align:center;gap:35px;padding-block:116px 40px}
     .summary{margin-inline:auto}.eyebrow,.actions,.identity{justify-content:center}
     .identity{text-align:left}.art{width:min(68%,300px)}
+    .intro-clients .art{width:min(100%,395px)}
     h1{font-size:clamp(38px,10.6vw,70px)}
     .path-intro::before{background:radial-gradient(ellipse 76% 42% at 50% 82%,var(--glow),transparent)}
     .path-intro::after{mask-image:linear-gradient(transparent 40%,#000)}

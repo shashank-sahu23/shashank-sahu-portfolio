@@ -178,7 +178,7 @@ try {
   assert.deepEqual(await about.locator('article h3').allTextContents(), profile.about.principles.map(p => p.title));
   assert.equal(await about.locator('img, picture, video').count(), 0);
   assert(await about.evaluate(el => el.getAnimations({subtree:true}).length === 0));
-  // Global Enterprise & IT Acquisition: globe, markets, pillars and deep dive.
+  // Global Enterprise & IT Acquisition: globe, markets and deep dive.
   const enterprise = page.locator('#enterprise');
   assert.equal(await enterprise.locator('.opening, .pillars, .markets, canvas, .motion-toggle').count(), 0);
   const clientPage = await context.newPage();
@@ -186,12 +186,13 @@ try {
   await clientPage.goto(origin+'/clients/');
   const clientSection = clientPage.locator('#enterprise');
   const motionToggle = clientSection.locator('.motion-toggle');
-  const visibleText = (locator) => locator.evaluateAll(els => els.filter(el => getComputedStyle(el).visibility === 'visible').map(el => el.textContent.trim()));
-  assert.equal(await clientSection.locator('h2').textContent(), 'Working across time zones');
+  assert.equal(await clientSection.locator('details[open]').count(), 0);
+  await clientSection.locator('#expertise summary').press('Enter');
+  await clientSection.locator('.readout .time').filter({hasText:/[ap]m/}).waitFor();
   assert.equal(await clientSection.locator('.lead').textContent(), acquisition.lead);
-  assert.deepEqual(await clientSection.locator('article h3').allTextContents(), acquisition.pillars.map(p => p.name));
-  assert.deepEqual(await clientSection.locator('.tagline').allTextContents(), acquisition.pillars.map(p => p.tagline));
-  assert.deepEqual(await clientSection.locator('.detail p:last-child').allTextContents(), acquisition.pillars.map(p => p.copy));
+  assert.equal(await clientSection.locator('details').count(),1);
+  assert.equal(await clientSection.locator('#client-expertise, .pillars').count(),0);
+  assert.equal(await clientSection.locator('input[name=model]').count(),0);
   assert(await motionToggle.isHidden());
   assert(await clientSection.evaluate(el => el.getAnimations({subtree:true}).length === 0));
   const marketButtons = clientSection.locator('.markets button');
@@ -210,24 +211,6 @@ try {
     // Both ends of the route are drawn on the side of the globe that faces the visitor.
     assert.deepEqual(await clientSection.locator('.pin-label').evaluateAll(tags => tags.map(t => t.style.opacity)), ['1','1'], market.name);
   }
-  for (const [name, answers] of [['stakeholder', acquisition.stakeholders.map(s => s.agree)], ['model', acquisition.models.map(m => m.how)], ['review', acquisition.reviews.map(r => r.against)]]) {
-    const inputs = clientSection.locator(`input[name=${name}]`);
-    const turns = clientSection.locator(`fieldset:has(input[name=${name}]) .turn`);
-    await inputs.first().focus();
-    for (const [i, answer] of answers.entries()) {
-      if (i) await clientPage.keyboard.press('ArrowDown');
-      assert(await inputs.nth(i).isChecked());
-      const shown = await visibleText(turns);
-      assert.equal(shown.length, 1);
-      assert(shown[0].includes(answer), answer);
-    }
-  }
-  const order = () => clientSection.locator('.queue .what').evaluateAll(els => els.map(el => el.firstChild.textContent.trim()));
-  const roles = acquisition.queue.map(q => q.role);
-  assert.deepEqual(await order(), roles);
-  await clientSection.getByRole('button', { name:'Reprioritise' }).click();
-  assert.deepEqual(await order(), [roles.at(-1), ...roles.slice(0,-1)]);
-
   const dive = page.locator('#deep-dive');
   const diveContent = dive.locator('.content');
   assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0), 'the deep dive starts closed');
@@ -243,25 +226,28 @@ try {
   assert(await diveContent.evaluate(el => el.inert && el.offsetHeight === 0));
 
   await clientPage.setViewportSize({width:1440,height:1500});
-  await clientSection.locator('.pillars').evaluate(el => el.scrollIntoView());
+  await clientSection.locator('.world').scrollIntoViewIfNeeded();
+  await clientSection.evaluate(el => el.addEventListener('motion', e => el.dataset.playing = String(e.detail)));
   await clientPage.emulateMedia({reducedMotion:'no-preference'});
   await motionToggle.waitFor({state:'visible'});
   await settle(clientPage);
-  await clientPage.waitForFunction(() => document.querySelectorAll('#enterprise article.visible').length === 4);
-  const running = () => clientSection.evaluate(el => el.getAnimations({subtree:true}).filter(a => a instanceof CSSAnimation && a.effect.getTiming().iterations === Infinity && a.playState === 'running').length);
-  assert(await running() > 8);
-  await motionToggle.focus();
-  await clientPage.keyboard.press('Space');
-  assert.equal(await running(), 0);
+  const running = async () => await clientSection.getAttribute('data-playing') === 'true';
+  assert(await running());
+  await motionToggle.press('Space');
+  assert(!await running());
   assert.equal(await motionToggle.innerText(), 'Resume motion');
-  await clientPage.keyboard.press('Enter');
-  assert(await running() > 0);
+  await motionToggle.press('Enter');
+  assert(await running());
+  await clientSection.locator('#expertise summary').press('Enter');
+  await clientPage.waitForSelector('#enterprise[data-playing=false]');
+  await clientSection.locator('#expertise summary').press('Enter');
+  await clientPage.waitForSelector('#enterprise[data-playing=true]');
   await clientPage.emulateMedia({reducedMotion:'reduce'});
   await motionToggle.waitFor({state:'hidden'});
   await settle(clientPage);
-  assert.equal(await running(), 0);
+  assert(!await running());
   await page.evaluate(() => window.scrollTo(0,0));
-  console.log('Globe, market times, pillar controls, deep dive and motion preferences passed.');
+  console.log('Globe, market times, deep dive and motion preferences passed.');
 
   assert.equal(await page.locator('#skills, .tools, a[href="#skills"]').count(), 0);
   await careerPage.goto(origin+'/career/#skills');
@@ -317,9 +303,8 @@ try {
       };
     });
     const clientLayout = await clientSection.evaluate(el => ({
-      pillarColumns: new Set(Array.from(el.querySelectorAll('.pillars article'), card => card.offsetTop)).size === (innerWidth <= 1060 ? 4 : 2),
-      cardsFit: [...el.querySelectorAll('article,.stage,.panel,.segments label,.people label,.queue li,.markets button,.readout')].every(node => node.scrollWidth <= node.clientWidth + 1),
-      cardTargets: [...el.querySelectorAll('.segments label,.people label,[data-shuffle],.markets button')].every(node => node.offsetHeight >= 44),
+      cardsFit: [...el.querySelectorAll('summary,.markets button,.readout')].every(node => node.scrollWidth <= node.clientWidth + 1),
+      cardTargets: [...el.querySelectorAll('summary,.markets button')].every(node => node.offsetHeight >= 44),
     }));
     const result = await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();

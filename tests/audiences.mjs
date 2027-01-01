@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { AxeBuilder } from '@axe-core/playwright';
-import { links, profile, experience } from '../src/profile.ts';
+import { links, profile, experience, clients as clientLogos } from '../src/profile.ts';
 
 const origin = process.env.TEST_URL || 'http://127.0.0.1:3000';
 const executablePath = process.env.CHROME_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined);
@@ -16,9 +16,28 @@ async function audit(page, label) {
 
 async function enquiry(page) {
   assert.equal(await page.locator('#planner, a[href="#planner"], #contact input[type="number"], #total').count(),0);
-  assert.equal(await page.getAttribute('#services .text-link','href'),'#contact');
   await page.fill('#brief','');
-  for (const model of ['C2C','Dedicated team','C2H']) {
+  const offerings = page.locator('#services .text-link');
+  assert.equal(await offerings.count(),2);
+  for (const [index, keyword] of ['hiring','software'].entries()) {
+    const link = offerings.nth(index);
+    assert.equal(await link.getAttribute('href'),'#contact');
+    await link.press('Enter');
+    const draft = await page.inputValue('#brief');
+    assert(draft.includes(keyword));
+    if (index === 0) assert(draft.includes('IT hiring and custom software development'));
+    assert(new URL(await page.getAttribute('#mail','href')).searchParams.get('body').includes(draft));
+    assert(new URL(await page.getAttribute('#chat','href')).searchParams.get('text').includes(draft));
+  }
+  const models = page.locator('#services .service:first-child #models');
+  assert.equal(await page.locator('section#models').count(),0);
+  await models.locator('summary').press('Enter');
+  assert.equal(await models.locator('article:visible').count(),5);
+  await models.locator('summary').press('Space');
+  assert.equal(await models.locator('article:visible').count(),0);
+  await page.locator('.path-intro a[href="#models"]').click();
+  assert.equal(await models.locator('article:visible').count(),5);
+  for (const model of ['Contract','C2C','Dedicated team','C2H','Full-time']) {
     await page.locator('[data-model="'+model+'"]').click();
     assert.equal(new URL(page.url()).hash,'#contact');
     assert((await page.inputValue('#brief')).toLowerCase().includes(model.toLowerCase()));
@@ -36,8 +55,8 @@ async function enquiry(page) {
   await page.locator('[data-model="C2C"]').click();
   assert.equal(await page.inputValue('#brief'),note);
   await page.fill('#brief','');
-  assert.equal(await page.getAttribute('#mail','href'),links.business);
-  assert.equal(await page.getAttribute('#chat','href'),links.businessChat);
+  assert.equal(await page.getAttribute('#mail','href'),links.clientEmail);
+  assert.equal(await page.getAttribute('#chat','href'),links.clientChat);
 }
 
 try {
@@ -68,8 +87,16 @@ try {
       }
       if (width===390 || width===1440) {
         if (path==='clients') {
-          assert.equal(await page.locator('#workflow li').count(),7);
-          await page.locator('#services summary').last().click();
+          assert.equal(await page.locator('#workflow > ol > li').count(),3);
+          assert.equal(await page.locator('.assembly .member').count(),4);
+          assert(await page.locator('.assembly button').isHidden());
+          assert.equal(await page.locator('.assembly').evaluate(el => el.getAnimations({subtree:true}).length),0);
+          assert.deepEqual(await page.locator('.marks a').evaluateAll(as=>as.map(a=>a.href)),clientLogos.map(c=>c.url));
+          assert.equal(await page.getAttribute('#contact a[href^="tel:"]','href'),links.call);
+          assert.equal(await page.getAttribute('#contact a[target=_blank]:not(#chat)','href'),profile.linkedin);
+          await page.locator('#expertise summary').click();
+          assert.equal(await page.locator('#client-expertise, .pillars').count(), 0);
+          await audit(page,'Client planning tools '+width);
           await page.locator('.markets button').nth(2).click();
           assert.equal(await page.locator('.markets button').nth(2).getAttribute('aria-pressed'),'true');
           await enquiry(page);
@@ -101,6 +128,9 @@ try {
   assert.equal(await clients.locator('.path-art').evaluate(el=>getComputedStyle(el).viewTransitionName),'client-sculpture');
   await clients.click();
   await page.waitForURL(origin+'/clients/');
+  const replay = page.getByRole('button',{name:'Replay team animation'});
+  await replay.press('Enter');
+  assert(await page.locator('.assembly').evaluate(el => el.getAnimations({subtree:true}).length>0));
   await page.locator('#workflow').scrollIntoViewIfNeeded();
   await page.locator('#workflow ol.traced').waitFor();
   await context.close();
@@ -108,8 +138,8 @@ try {
   const fallback = await browser.newPage({javaScriptEnabled:false});
   await fallback.goto(origin+'/clients/');
   assert(await fallback.locator('#mail').isVisible());
-  assert.equal(await fallback.getAttribute('#mail','href'),links.business);
-  assert.equal(await fallback.locator('#models article').count(),3);
+  assert.equal(await fallback.getAttribute('#mail','href'),links.clientEmail);
+  assert.equal(await fallback.locator('#models article').count(),5);
   assert(!await fallback.locator('#brief').isVisible());
   await fallback.goto(origin+'/career/');
   assert(await fallback.locator('.path-intro a[download]').isVisible());

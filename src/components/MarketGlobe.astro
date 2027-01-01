@@ -64,11 +64,16 @@ const first = markets[0];
   const put = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; };
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-  const globe = createGlobe({
-    canvas: world.querySelector('canvas')!, home, markets,
-    homeTag: world.querySelector('.home')!, marketTag: world.querySelector('.market')!,
-    onPick: index => choose(index, true),
-  });
+  // The map is optional. Defer canvas setup and time-zone work until requested.
+  const panel = section.querySelector<HTMLDetailsElement>('#expertise')!;
+  let globe: ReturnType<typeof createGlobe> | undefined;
+  function initGlobe() {
+    return createGlobe({
+      canvas: world.querySelector('canvas')!, home, markets,
+      homeTag: world.querySelector('.home')!, marketTag: world.querySelector('.market')!,
+      onPick: index => choose(index, true),
+    });
+  }
 
   function refresh() {
     const now = new Date(), base = offset(home.zone, now);
@@ -123,9 +128,21 @@ const first = markets[0];
     globe?.setVisible(visible);
     schedule();
   }).observe(world);
-  if (!globe) world.hidden = true;
-  refresh();
-  setInterval(refresh, 10000);
+  let timer = 0;
+  function syncPanel() {
+    clearInterval(timer);
+    if (!panel.open) return;
+    if (globe === undefined) {
+      globe = initGlobe();
+      world.hidden = !globe;
+      globe?.setVisible(visible);
+      globe?.setPlaying(moving);
+    }
+    refresh();
+    timer = window.setInterval(refresh, 10000);
+  }
+  panel.addEventListener('toggle', syncPanel);
+  syncPanel();
 </script>
 
 <style>
